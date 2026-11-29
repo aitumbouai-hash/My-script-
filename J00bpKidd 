@@ -3521,7 +3521,184 @@ end)
 		end)
 	end
 end)
+--======================================================================
+--    EXTENSION PART 2: CUSTOM JUMPSCARE ROW (ID + PUT JCRE / AUTO 9s)
+--======================================================================
 
+pcall(function()
+	if typeof(ScrollServer) ~= "Instance" or not ScrollServer.Parent then return end
+
+	local SOUND_ID_JCRE = "rbxassetid://6129291390"
+	local jcreY = 198
+	local jcreShiftOffset = 38
+
+	local function sendJcreRemote(payload)
+		if type(enviarPayloadGeneral) == "function" then
+			return enviarPayloadGeneral(payload)
+		end
+		local rem = backdoorRemote
+		if not rem or not rem.Parent then return false end
+		if rem:IsA("RemoteEvent") then
+			return pcall(function() rem:FireServer(payload) end)
+		elseif rem:IsA("RemoteFunction") then
+			task.spawn(function() pcall(function() rem:InvokeServer(payload) end) end)
+			return true
+		end
+		return false
+	end
+
+	local function normalizeImgAsset(raw)
+		local cleaned = tostring(raw or ""):match("%d+")
+		if not cleaned or cleaned == "" then
+			return ""
+		end
+		return "rbxassetid://" .. cleaned
+	end
+
+	local function buildPutJcrePayload(imgAsset)
+		return [[
+pcall(function()
+	local Players = game:GetService("Players")
+	local imgId = "]] .. imgAsset .. [["
+	local sndId = "]] .. SOUND_ID_JCRE .. [["
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local pg = plr:FindFirstChild("PlayerGui")
+		if pg then
+			task.spawn(function()
+				if pg:FindFirstChild("J00B_CustomJcre") then
+					pcall(function() pg.J00B_CustomJcre:Destroy() end)
+				end
+
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "J00B_CustomJcre"
+				sg.ResetOnSpawn = false
+				sg.IgnoreGuiInset = true
+				sg.DisplayOrder = 999999
+				sg.Parent = pg
+
+				local img = Instance.new("ImageLabel")
+				img.Name = "JcreImg"
+				img.Size = UDim2.new(1, 0, 1, 0)
+				img.Position = UDim2.new(0, 0, 0, 0)
+				img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+				img.BackgroundTransparency = 0
+				img.ImageTransparency = 0
+				img.BorderSizePixel = 0
+				img.Image = imgId
+				img.Parent = sg
+
+				local snd = Instance.new("Sound")
+				snd.Name = "JcreSound"
+				snd.SoundId = sndId
+				snd.Volume = 7
+				snd.Looped = false
+				snd.Parent = sg
+				pcall(function() snd:Play() end)
+
+				task.wait(9)
+				pcall(function()
+					snd:Stop()
+					img.ImageTransparency = 1
+					img.Visible = false
+					sg:Destroy()
+				end)
+			end)
+		end
+	end
+end)
+]]
+	end
+
+	local oldDeteBtn = ScrollServer:FindFirstChild("J00B_DeteJcreBtn")
+	if oldDeteBtn then
+		pcall(function() oldDeteBtn:Destroy() end)
+	end
+
+	local JcreIdBox = ScrollServer:FindFirstChild("J00B_JcreIdBox")
+	if not JcreIdBox then
+		JcreIdBox = Instance.new("TextBox")
+		JcreIdBox.Name = "J00B_JcreIdBox"
+		JcreIdBox.Size = UDim2.new(0.56, 0, 0, 30)
+		JcreIdBox.Position = UDim2.new(0.05, 0, 0, jcreY)
+		JcreIdBox.BackgroundColor3 = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+		JcreIdBox.BackgroundTransparency = 0.35
+		JcreIdBox.BorderSizePixel = 0
+		JcreIdBox.PlaceholderText = "Jcre Image ID..."
+		JcreIdBox.Text = ""
+		JcreIdBox.Font = Enum.Font.Gotham
+		JcreIdBox.TextSize = 10
+		JcreIdBox.TextColor3 = (COLORS and COLORS.Text) or Color3.fromRGB(255, 255, 255)
+		JcreIdBox.ClearTextOnFocus = false
+		JcreIdBox.Parent = ScrollServer
+		Instance.new("UICorner", JcreIdBox).CornerRadius = UDim.new(0, 4)
+	else
+		JcreIdBox.Size = UDim2.new(0.56, 0, 0, 30)
+		JcreIdBox.Position = UDim2.new(0.05, 0, 0, jcreY)
+	end
+
+	local PutJcreBtn = ScrollServer:FindFirstChild("J00B_PutJcreBtn")
+	if not PutJcreBtn then
+		PutJcreBtn = Instance.new("TextButton")
+		PutJcreBtn.Name = "J00B_PutJcreBtn"
+		PutJcreBtn.Size = UDim2.new(0.31, 0, 0, 30)
+		PutJcreBtn.Position = UDim2.new(0.63, 0, 0, jcreY)
+		PutJcreBtn.BackgroundColor3 = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+		PutJcreBtn.BackgroundTransparency = 0.25
+		PutJcreBtn.BorderSizePixel = 0
+		PutJcreBtn.Text = "Put jcre"
+		PutJcreBtn.Font = Enum.Font.GothamBold
+		PutJcreBtn.TextSize = 9
+		PutJcreBtn.TextColor3 = (COLORS and COLORS.Accent) or Color3.fromRGB(46, 204, 113)
+		PutJcreBtn.Parent = ScrollServer
+		Instance.new("UICorner", PutJcreBtn).CornerRadius = UDim.new(0, 4)
+	else
+		PutJcreBtn.Size = UDim2.new(0.31, 0, 0, 30)
+		PutJcreBtn.Position = UDim2.new(0.63, 0, 0, jcreY)
+		PutJcreBtn.Text = "Put jcre"
+	end
+
+	local belowJcreControls = {
+		JumpscareBtn,
+		MusicIdBox,
+		PlayMusicBtn,
+		StopMusicBtn,
+		ChangeSkyBtn,
+		ProtectBtn,
+		CleanMapBtn,
+		ScrollServer:FindFirstChild("J00B_PropagandaBtn")
+	}
+
+	for _, ctrl in ipairs(belowJcreControls) do
+		if typeof(ctrl) == "Instance" and ctrl.Parent == ScrollServer and not ctrl:GetAttribute("J00B_ShiftedForJcre") then
+			ctrl:SetAttribute("J00B_ShiftedForJcre", true)
+			ctrl.Position = UDim2.new(
+				ctrl.Position.X.Scale,
+				ctrl.Position.X.Offset,
+				ctrl.Position.Y.Scale,
+				ctrl.Position.Y.Offset + jcreShiftOffset
+			)
+		end
+	end
+
+	if ScrollServer.CanvasSize.Y.Offset < 470 then
+		ScrollServer.CanvasSize = UDim2.new(0, 0, 0, 470)
+	end
+
+	if not PutJcreBtn:GetAttribute("J00B_Bound") then
+		PutJcreBtn:SetAttribute("J00B_Bound", true)
+		PutJcreBtn.MouseButton1Click:Connect(function()
+			local imgAsset = normalizeImgAsset(JcreIdBox.Text)
+			if imgAsset == "" then return end
+			if sendJcreRemote(buildPutJcrePayload(imgAsset)) then
+				JcreIdBox.Text = ""
+				PutJcreBtn.Text = "Done"
+				task.wait(0.6)
+				PutJcreBtn.Text = "Put jcre"
+			end
+		end)
+	end
+end)
 
 --======================================================================
 --       PARTE 3: PESTAÑA DE ADMIN (DATASTORE + _G + INMUNIDAD Y PANAS)
