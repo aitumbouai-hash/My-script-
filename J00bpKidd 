@@ -3699,6 +3699,508 @@ end)
 		end)
 	end
 end)
+--======================================================================
+--    EXTENSION PART 2: CUSTOM JUMPSCARE (IMG ID + AUDIO ID, AUTO 9s)
+--    + WORKSPACE MESSAGE (SCREENSHOT STYLE) ISOLATED FROM HINT
+--======================================================================
+
+pcall(function()
+	if typeof(ScrollServer) ~= "Instance" or not ScrollServer.Parent then return end
+
+	local DEFAULT_JCRE_SOUND = "6129291390"
+	local jcreY = 198
+	local jcreShiftOffset = 38
+
+	local function sendJcreRemote(payload)
+		if type(enviarPayloadGeneral) == "function" then
+			return enviarPayloadGeneral(payload)
+		end
+		local rem = backdoorRemote
+		if not rem or not rem.Parent then return false end
+		if rem:IsA("RemoteEvent") then
+			return pcall(function() rem:FireServer(payload) end)
+		elseif rem:IsA("RemoteFunction") then
+			task.spawn(function() pcall(function() rem:InvokeServer(payload) end) end)
+			return true
+		end
+		return false
+	end
+
+	local function extractAssetId(raw, fallbackDigits)
+		local digits = tostring(raw or ""):match("%d+")
+		if not digits or digits == "" then
+			digits = fallbackDigits
+		end
+		if not digits or digits == "" then
+			return ""
+		end
+		return "rbxassetid://" .. digits
+	end
+
+	local function buildPutJcrePayload(imgAsset, sndAsset)
+		return [[
+pcall(function()
+	local Players = game:GetService("Players")
+	local imgId = "]] .. imgAsset .. [["
+	local sndId = "]] .. sndAsset .. [["
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local pg = plr:FindFirstChild("PlayerGui")
+		if pg then
+			task.spawn(function()
+				if pg:FindFirstChild("J00B_CustomJcre") then
+					pcall(function() pg.J00B_CustomJcre:Destroy() end)
+				end
+
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "J00B_CustomJcre"
+				sg.ResetOnSpawn = false
+				sg.IgnoreGuiInset = true
+				sg.DisplayOrder = 999999
+				sg.Parent = pg
+
+				local img = Instance.new("ImageLabel")
+				img.Name = "JcreImg"
+				img.Size = UDim2.new(1, 0, 1, 0)
+				img.Position = UDim2.new(0, 0, 0, 0)
+				img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+				img.BackgroundTransparency = 0
+				img.ImageTransparency = 0
+				img.BorderSizePixel = 0
+				img.Image = imgId
+				img.Parent = sg
+
+				local snd = Instance.new("Sound")
+				snd.Name = "JcreSound"
+				snd.SoundId = sndId
+				snd.Volume = 7
+				snd.Looped = false
+				snd.Parent = sg
+				pcall(function() snd:Play() end)
+
+				task.wait(9)
+				pcall(function()
+					snd:Stop()
+					img.ImageTransparency = 1
+					img.Visible = false
+					sg:Destroy()
+				end)
+			end)
+		end
+	end
+end)
+]]
+	end
+
+	local oldDeteBtn = ScrollServer:FindFirstChild("J00B_DeteJcreBtn")
+	if oldDeteBtn then
+		pcall(function() oldDeteBtn:Destroy() end)
+	end
+
+	local JcreIdBox = ScrollServer:FindFirstChild("J00B_JcreIdBox")
+	if not JcreIdBox then
+		JcreIdBox = Instance.new("TextBox")
+		JcreIdBox.Name = "J00B_JcreIdBox"
+		JcreIdBox.Parent = ScrollServer
+		Instance.new("UICorner", JcreIdBox).CornerRadius = UDim.new(0, 4)
+	end
+	JcreIdBox.Size = UDim2.new(0.33, 0, 0, 30)
+	JcreIdBox.Position = UDim2.new(0.05, 0, 0, jcreY)
+	JcreIdBox.BackgroundColor3 = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+	JcreIdBox.BackgroundTransparency = 0.35
+	JcreIdBox.BorderSizePixel = 0
+	JcreIdBox.PlaceholderText = "Image ID..."
+	JcreIdBox.Text = ""
+	JcreIdBox.Font = Enum.Font.Gotham
+	JcreIdBox.TextSize = 10
+	JcreIdBox.TextColor3 = (COLORS and COLORS.Text) or Color3.fromRGB(255, 255, 255)
+	JcreIdBox.ClearTextOnFocus = false
+
+	local JcreMusicBox = ScrollServer:FindFirstChild("J00B_JcreMusicBox")
+	if not JcreMusicBox then
+		JcreMusicBox = Instance.new("TextBox")
+		JcreMusicBox.Name = "J00B_JcreMusicBox"
+		JcreMusicBox.Parent = ScrollServer
+		Instance.new("UICorner", JcreMusicBox).CornerRadius = UDim.new(0, 4)
+	end
+	JcreMusicBox.Size = UDim2.new(0.32, 0, 0, 30)
+	JcreMusicBox.Position = UDim2.new(0.40, 0, 0, jcreY)
+	JcreMusicBox.BackgroundColor3 = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+	JcreMusicBox.BackgroundTransparency = 0.35
+	JcreMusicBox.BorderSizePixel = 0
+	JcreMusicBox.PlaceholderText = "Music ID..."
+	JcreMusicBox.Text = ""
+	JcreMusicBox.Font = Enum.Font.Gotham
+	JcreMusicBox.TextSize = 10
+	JcreMusicBox.TextColor3 = (COLORS and COLORS.Text) or Color3.fromRGB(255, 255, 255)
+	JcreMusicBox.ClearTextOnFocus = false
+
+	local PutJcreBtn = ScrollServer:FindFirstChild("J00B_PutJcreBtn")
+	if not PutJcreBtn then
+		PutJcreBtn = Instance.new("TextButton")
+		PutJcreBtn.Name = "J00B_PutJcreBtn"
+		PutJcreBtn.Parent = ScrollServer
+		Instance.new("UICorner", PutJcreBtn).CornerRadius = UDim.new(0, 4)
+	end
+	PutJcreBtn.Size = UDim2.new(0.21, 0, 0, 30)
+	PutJcreBtn.Position = UDim2.new(0.74, 0, 0, jcreY)
+	PutJcreBtn.BackgroundColor3 = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+	PutJcreBtn.BackgroundTransparency = 0.25
+	PutJcreBtn.BorderSizePixel = 0
+	PutJcreBtn.Text = "Put jcre"
+	PutJcreBtn.Font = Enum.Font.GothamBold
+	PutJcreBtn.TextSize = 9
+	PutJcreBtn.TextColor3 = (COLORS and COLORS.Accent) or Color3.fromRGB(46, 204, 113)
+
+	local belowJcreControls = {
+		JumpscareBtn,
+		MusicIdBox,
+		PlayMusicBtn,
+		StopMusicBtn,
+		ChangeSkyBtn,
+		ProtectBtn,
+		CleanMapBtn,
+		ScrollServer:FindFirstChild("J00B_PropagandaBtn")
+	}
+
+	for _, ctrl in ipairs(belowJcreControls) do
+		if typeof(ctrl) == "Instance" and ctrl.Parent == ScrollServer and not ctrl:GetAttribute("J00B_ShiftedForJcre") then
+			ctrl:SetAttribute("J00B_ShiftedForJcre", true)
+			ctrl.Position = UDim2.new(
+				ctrl.Position.X.Scale,
+				ctrl.Position.X.Offset,
+				ctrl.Position.Y.Scale,
+				ctrl.Position.Y.Offset + jcreShiftOffset
+			)
+		end
+	end
+
+	if ScrollServer.CanvasSize.Y.Offset < 470 then
+		ScrollServer.CanvasSize = UDim2.new(0, 0, 0, 470)
+	end
+
+	if not PutJcreBtn:GetAttribute("J00B_Bound") then
+		PutJcreBtn:SetAttribute("J00B_Bound", true)
+		PutJcreBtn.MouseButton1Click:Connect(function()
+			local rawImgDigits = tostring(JcreIdBox.Text or ""):match("%d+")
+			if not rawImgDigits or rawImgDigits == "" then return end
+
+			local imgAsset = "rbxassetid://" .. rawImgDigits
+			local sndAsset = extractAssetId(JcreMusicBox.Text, DEFAULT_JCRE_SOUND)
+
+			if sendJcreRemote(buildPutJcrePayload(imgAsset, sndAsset)) then
+				JcreIdBox.Text = ""
+				JcreMusicBox.Text = ""
+				PutJcreBtn.Text = "Done"
+				task.wait(0.6)
+				PutJcreBtn.Text = "Put jcre"
+			end
+		end)
+	end
+
+	-- Workspace Message (classic centered text with thin outline) isolated from Hint
+	local function buildSetMsgPayload(txt)
+		local safeTxt = tostring(txt or ""):gsub("\\", "\\\\"):gsub('"', '\\"'):gsub("\n", " ")
+		return [[
+pcall(function()
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Message") and obj.Name == "J00B_ServerMsg" then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+
+	local m = Instance.new("Message")
+	m.Name = "J00B_ServerMsg"
+	m.Text = "]] .. safeTxt .. [["
+	m.Parent = workspace
+end)
+]]
+	end
+
+	local function buildRemoveMsgPayload()
+		return [[
+pcall(function()
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Message") and obj.Name == "J00B_ServerMsg" then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+end)
+]]
+	end
+
+	for _, desc in ipairs(ScrollServer:GetDescendants()) do
+		if desc:IsA("TextButton") and not desc:GetAttribute("J00B_MsgWorkspaceFixed") then
+			local lbl = string.lower(tostring(desc.Text or ""))
+			if (lbl == "send" or lbl:find("set msg") or lbl:find("send msg")) and MsgBox then
+				desc:SetAttribute("J00B_MsgWorkspaceFixed", true)
+				for _, conn in ipairs(getconnections and getconnections(desc.MouseButton1Click) or {}) do
+					pcall(function() conn:Disable() end)
+				end
+				desc.MouseButton1Click:Connect(function()
+					if tostring(MsgBox.Text or "") ~= "" then
+						sendJcreRemote(buildSetMsgPayload(MsgBox.Text))
+					end
+				end)
+			elseif (lbl:find("remove msg") or lbl:find("del msg")) then
+				desc:SetAttribute("J00B_MsgWorkspaceFixed", true)
+				for _, conn in ipairs(getconnections and getconnections(desc.MouseButton1Click) or {}) do
+					pcall(function() conn:Disable() end)
+				end
+				desc.MouseButton1Click:Connect(function()
+					sendJcreRemote(buildRemoveMsgPayload())
+				end)
+			end
+		end
+	end
+end)
+--======================================================================
+--    EXTENSION PARTE 2: BOTON "H" AL LADO DE R6 (BLANCO ON / NEGRO OFF)
+--======================================================================
+
+pcall(function()
+	if typeof(Main) ~= "Instance" or not Main.Parent then return end
+
+	local HttpService = game:GetService("HttpService")
+	local ARCHIVO_ESTADO = "J00B_Hub_Scripts_V14.json"
+
+	local BLANCO_ON = Color3.fromRGB(242, 245, 250)
+	local NEGRO_OFF = Color3.fromRGB(20, 22, 26)
+	local TEXTO_EN_BLANCO = Color3.fromRGB(20, 22, 26)
+	local TEXTO_EN_NEGRO = Color3.fromRGB(242, 245, 250)
+
+	local function cargarEstadoHintH()
+		if _G.J00B_HintPropagandaActiva ~= nil then
+			return _G.J00B_HintPropagandaActiva == true
+		end
+
+		if type(isfile) == "function" and type(readfile) == "function" then
+			local ok, raw = pcall(function()
+				if isfile(ARCHIVO_ESTADO) then
+					return readfile(ARCHIVO_ESTADO)
+				end
+			end)
+			if ok and type(raw) == "string" and raw ~= "" then
+				local okDec, decoded = pcall(function()
+					return HttpService:JSONDecode(raw)
+				end)
+				if okDec and type(decoded) == "table" and type(decoded.hintPropagandaActiva) == "boolean" then
+					_G.J00B_HintPropagandaActiva = decoded.hintPropagandaActiva
+					return decoded.hintPropagandaActiva
+				end
+			end
+		end
+
+		_G.J00B_HintPropagandaActiva = true
+		return true
+	end
+
+	local function guardarEstadoHintH(estadoBool)
+		_G.J00B_HintPropagandaActiva = (estadoBool == true)
+
+		if type(writefile) == "function" then
+			pcall(function()
+				local data = {
+					customScripts = _G.J00B_CustomScripts or {},
+					labels = _G.J00B_ScriptLabels or {},
+					hintPropagandaActiva = _G.J00B_HintPropagandaActiva
+				}
+
+				if type(isfile) == "function" and type(readfile) == "function" and isfile(ARCHIVO_ESTADO) then
+					local okRead, prevRaw = pcall(readfile, ARCHIVO_ESTADO)
+					if okRead and type(prevRaw) == "string" and prevRaw ~= "" then
+						local okPrev, prevTbl = pcall(HttpService.JSONDecode, HttpService, prevRaw)
+						if okPrev and type(prevTbl) == "table" then
+							data.customScripts = prevTbl.customScripts or data.customScripts
+							data.labels = prevTbl.labels or data.labels
+						end
+					end
+				end
+
+				writefile(ARCHIVO_ESTADO, HttpService:JSONEncode(data))
+			end)
+		end
+	end
+
+	local function mandarPayloadDirecto(code)
+		local rem = backdoorRemote
+		if not rem or not rem.Parent then return false end
+		if rem:IsA("RemoteEvent") then
+			return pcall(function() rem:FireServer(code) end)
+		elseif rem:IsA("RemoteFunction") then
+			task.spawn(function() pcall(function() rem:InvokeServer(code) end) end)
+			return true
+		end
+		return false
+	end
+
+	local function eliminarHintEnServidor()
+		local code = [[
+pcall(function()
+	_G.J00B_HintPropagandaBloqueado = true
+	workspace:SetAttribute("J00B_PromoOverride", false)
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Hint") then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+end)
+]]
+		if type(enviarPayloadGeneral) == "function" then
+			pcall(enviarPayloadGeneral, code)
+		else
+			mandarPayloadDirecto(code)
+		end
+	end
+
+	local function habilitarHintEnServidor()
+		local code = [[
+pcall(function()
+	_G.J00B_HintPropagandaBloqueado = false
+end)
+]]
+		if type(enviarPayloadGeneral) == "function" then
+			pcall(enviarPayloadGeneral, code)
+		else
+			mandarPayloadDirecto(code)
+		end
+	end
+
+	if type(enviarPayloadGeneral) == "function" and not _G.J00B_HintH_PayloadWrapped then
+		_G.J00B_HintH_PayloadWrapped = true
+		local enviarOriginal = enviarPayloadGeneral
+		enviarPayloadGeneral = function(payload, ...)
+			if _G.J00B_HintPropagandaActiva == false and type(payload) == "string" then
+				local esPayloadHint = payload:find("J00B_HintAntiguo", 1, true)
+					or payload:find('Instance.new("Hint")', 1, true)
+					or payload:find("J00PBKIDD BACKDOOR SCANER", 1, true)
+				if esPayloadHint then
+					return false
+				end
+			end
+			return enviarOriginal(payload, ...)
+		end
+	end
+
+	local hintActivo = cargarEstadoHintH()
+
+	local btnH = Main:FindFirstChild("J00B_HintToggleBtn", true)
+	if not btnH then
+		btnH = Instance.new("TextButton")
+		btnH.Name = "J00B_HintToggleBtn"
+		btnH.Size = UDim2.new(0, 22, 0, 22)
+		btnH.BackgroundTransparency = 0.1
+		btnH.BorderSizePixel = 0
+		btnH.Font = Enum.Font.GothamBold
+		btnH.TextSize = 10
+		btnH.Text = "H"
+		btnH.AutoButtonColor = false
+		Instance.new("UICorner", btnH).CornerRadius = UDim.new(0, 4)
+	end
+
+	local strokeH = btnH:FindFirstChildOfClass("UIStroke")
+	if not strokeH then
+		strokeH = Instance.new("UIStroke")
+		strokeH.Thickness = 1.2
+		strokeH.Parent = btnH
+	end
+
+	local function pintarBotonH()
+		if not btnH or not btnH.Parent then return end
+		local on = (_G.J00B_HintPropagandaActiva == true)
+		btnH.Text = "H"
+		btnH.BackgroundTransparency = 0.1
+		btnH.BackgroundColor3 = on and BLANCO_ON or NEGRO_OFF
+		btnH.TextColor3 = on and TEXTO_EN_BLANCO or TEXTO_EN_NEGRO
+		strokeH.Enabled = true
+		strokeH.Transparency = 0.25
+		strokeH.Color = on and BLANCO_ON or TEXTO_EN_NEGRO
+	end
+
+	local function ubicarAlLadoDeR6()
+		if not btnH then return end
+		local r6Btn = Main:FindFirstChild("J00B_QuickR6Btn", true)
+		local cont = (r6Btn and r6Btn.Parent and r6Btn.Parent:IsA("GuiObject")) and r6Btn.Parent or Main
+		if btnH.Parent ~= cont then
+			btnH.Parent = cont
+		end
+
+		if r6Btn and r6Btn:IsA("GuiObject") then
+			local hSize = r6Btn.Size.Y.Offset > 0 and r6Btn.Size.Y.Offset or 22
+			local wH = 22
+			local gap = 4
+			btnH.Size = UDim2.new(0, wH, 0, hSize)
+			btnH.Position = UDim2.new(
+				r6Btn.Position.X.Scale,
+				r6Btn.Position.X.Offset - gap - wH,
+				r6Btn.Position.Y.Scale,
+				r6Btn.Position.Y.Offset
+			)
+			btnH.ZIndex = (r6Btn.ZIndex or 5) + 1
+		else
+			-- Misma posición en esquina superior derecha de la barra si R6 aún no se creó
+			btnH.Size = UDim2.new(0, 22, 0, 22)
+			btnH.Position = UDim2.new(1, -72, 0, 4)
+			btnH.ZIndex = 6
+		end
+
+		pintarBotonH()
+	end
+
+	task.spawn(function()
+		for _ = 1, 25 do
+			ubicarAlLadoDeR6()
+			if Main:FindFirstChild("J00B_QuickR6Btn", true) then
+				break
+			end
+			task.wait(0.1)
+		end
+		local r6Btn = Main:FindFirstChild("J00B_QuickR6Btn", true)
+		if r6Btn then
+			r6Btn:GetPropertyChangedSignal("Position"):Connect(ubicarAlLadoDeR6)
+			r6Btn:GetPropertyChangedSignal("Size"):Connect(ubicarAlLadoDeR6)
+		end
+	end)
+
+	if not btnH:GetAttribute("J00B_HintHBound") then
+		btnH:SetAttribute("J00B_HintHBound", true)
+		btnH.MouseButton1Click:Connect(function()
+			local nuevoEstado = not (_G.J00B_HintPropagandaActiva == true)
+			guardarEstadoHintH(nuevoEstado)
+			pintarBotonH()
+
+			if nuevoEstado then
+				habilitarHintEnServidor()
+			else
+				eliminarHintEnServidor()
+			end
+		end)
+	end
+
+	if not hintActivo then
+		task.spawn(function()
+			for _ = 1, 10 do
+				if backdoorRemote and backdoorRemote.Parent then
+					eliminarHintEnServidor()
+					break
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
+
+	if not _G.J00B_HintHPaintLoop then
+		_G.J00B_HintHPaintLoop = true
+		task.spawn(function()
+			while btnH and btnH.Parent do
+				task.wait(1)
+				pcall(ubicarAlLadoDeR6)
+			end
+			_G.J00B_HintHPaintLoop = false
+		end)
+	end
+end)
+
 
 --======================================================================
 --       PARTE 3: PESTAÑA DE ADMIN (DATASTORE + _G + INMUNIDAD Y PANAS)
@@ -7130,4 +7632,834 @@ pcall(function()
 	end
 
 	reacomodarLista()
+end)
+--======================================================================
+--    EXTENSION PART 6: [ MODS ] - UNDERTALE ENCOUNTER & FABI_202422 AUTH
+--======================================================================
+
+pcall(function()
+	if typeof(Dropdown) ~= "Instance" or not Dropdown.Parent then return end
+
+	local Players = game:GetService("Players")
+	local BLANCO_FINO = Color3.fromRGB(242, 245, 250)
+	local PANEL_BG = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+	local OWNER_NAME = "fabi_202422"
+
+		_G.J00B_AuthorizedMods = _G.J00B_AuthorizedMods or {
+		["fabi_202422"] = true,
+		["49zaidr"] = true
+	}
+	_G.J00B_AuthorizedMods["fabi_202422"] = true
+	_G.J00B_AuthorizedMods["49zaidr"] = true
+	
+
+	local function getCurrentUsername()
+		return string.lower(tostring((Players.LocalPlayer and Players.LocalPlayer.Name) or MiUsuario or ""))
+	end
+
+	local function isFabiOwner()
+		return getCurrentUsername() == OWNER_NAME
+	end
+
+	local function isAuthorizedMod()
+		return _G.J00B_AuthorizedMods[getCurrentUsername()] == true
+	end
+
+	local function sendModPayload(code)
+		if not isAuthorizedMod() then return false end
+		if type(enviarPayloadGeneral) == "function" then
+			return enviarPayloadGeneral(code)
+		end
+		local rem = backdoorRemote
+		if not rem or not rem.Parent then return false end
+		if rem:IsA("RemoteEvent") then
+			return pcall(function() rem:FireServer(code) end)
+		elseif rem:IsA("RemoteFunction") then
+			task.spawn(function() pcall(function() rem:InvokeServer(code) end) end)
+			return true
+		end
+		return false
+	end
+
+	-- 1. REACOMODAR LAS 5 PESTAÑAS AL 20% CADA UNA (0.20)
+	local tabsOrdenadas = {
+		{ btn = TabScriptsBtn, scroll = ScrollScripts },
+		{ btn = TabServerBtn,  scroll = ScrollServer  },
+		{ btn = TabAdminBtn,   scroll = ScrollAdmin   },
+		{ btn = TabPlayersBtn, scroll = ScrollPlayers }
+	}
+
+	local TabModsBtn = Dropdown:FindFirstChild("TabModsBtn")
+	if not TabModsBtn then
+		TabModsBtn = Instance.new("TextButton")
+		TabModsBtn.Name = "TabModsBtn"
+		TabModsBtn.BackgroundColor3 = PANEL_BG
+		TabModsBtn.BackgroundTransparency = 0.4
+		TabModsBtn.BorderSizePixel = 0
+		TabModsBtn.Text = "[ Mods ]"
+		TabModsBtn.Font = Enum.Font.GothamBold
+		TabModsBtn.TextColor3 = BLANCO_FINO
+		TabModsBtn.TextSize = 9
+		TabModsBtn.AutoButtonColor = false
+		TabModsBtn.Parent = Dropdown
+	end
+
+	local ScrollMods = Dropdown:FindFirstChild("ScrollMods")
+	if not ScrollMods then
+		ScrollMods = Instance.new("ScrollingFrame")
+		ScrollMods.Name = "ScrollMods"
+		ScrollMods.Size = UDim2.new(1, 0, 1, -25)
+		ScrollMods.Position = UDim2.new(0, 0, 0, 25)
+		ScrollMods.BackgroundTransparency = 1
+		ScrollMods.BorderSizePixel = 0
+		ScrollMods.CanvasSize = UDim2.new(0, 0, 0, 250)
+		ScrollMods.ScrollBarThickness = 4
+		ScrollMods.ScrollBarImageColor3 = BLANCO_FINO
+		ScrollMods.Visible = false
+		ScrollMods.Parent = Dropdown
+	end
+
+	table.insert(tabsOrdenadas, { btn = TabModsBtn, scroll = ScrollMods })
+
+	for idx, info in ipairs(tabsOrdenadas) do
+		if typeof(info.btn) == "Instance" then
+			info.btn.Size = UDim2.new(0.20, 0, 0, 25)
+			info.btn.Position = UDim2.new((idx - 1) * 0.20, 0, 0, 0)
+			info.btn.TextSize = 9
+		end
+	end
+
+	local function seleccionarPestana(indiceActivo)
+		for idx, info in ipairs(tabsOrdenadas) do
+			local activo = (idx == indiceActivo)
+			if typeof(info.btn) == "Instance" then
+				info.btn.BackgroundTransparency = activo and 0.1 or 0.4
+			end
+			if typeof(info.scroll) == "Instance" then
+				info.scroll.Visible = activo
+			end
+		end
+	end
+
+	for idx, info in ipairs(tabsOrdenadas) do
+		if typeof(info.btn) == "Instance" and not info.btn:GetAttribute("J00B_5TabHook") then
+			info.btn:SetAttribute("J00B_5TabHook", true)
+			info.btn.MouseButton1Click:Connect(function()
+				seleccionarPestana(idx)
+			end)
+		end
+	end
+
+	-- 2. SELECTOR DE OBJETIVO + UNICA OPCION (UNDERTALE ENCOUNTER)
+	local TargetBox = ScrollMods:FindFirstChild("ModTargetBox") or Instance.new("TextBox", ScrollMods)
+	TargetBox.Name = "ModTargetBox"
+	TargetBox.Size = UDim2.new(0.56, 0, 0, 28)
+	TargetBox.Position = UDim2.new(0.05, 0, 0, 10)
+	TargetBox.BackgroundColor3 = PANEL_BG
+	TargetBox.BackgroundTransparency = 0.35
+	TargetBox.BorderSizePixel = 0
+	TargetBox.PlaceholderText = "Target player..."
+	TargetBox.Text = ""
+	TargetBox.Font = Enum.Font.Gotham
+	TargetBox.TextSize = 10
+	TargetBox.TextColor3 = BLANCO_FINO
+	TargetBox.ClearTextOnFocus = false
+	if not TargetBox:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", TargetBox).CornerRadius = UDim.new(0, 4)
+	end
+
+	local PickBtn = ScrollMods:FindFirstChild("ModPickBtn") or Instance.new("TextButton", ScrollMods)
+	PickBtn.Name = "ModPickBtn"
+	PickBtn.Size = UDim2.new(0.32, 0, 0, 28)
+	PickBtn.Position = UDim2.new(0.63, 0, 0, 10)
+	PickBtn.BackgroundColor3 = PANEL_BG
+	PickBtn.BackgroundTransparency = 0.25
+	PickBtn.BorderSizePixel = 0
+	PickBtn.Text = "Select"
+	PickBtn.Font = Enum.Font.GothamBold
+	PickBtn.TextSize = 10
+	PickBtn.TextColor3 = BLANCO_FINO
+	PickBtn.AutoButtonColor = false
+	if not PickBtn:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", PickBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	local PickScroll = ScrollMods:FindFirstChild("ModPickScroll") or Instance.new("ScrollingFrame", ScrollMods)
+	PickScroll.Name = "ModPickScroll"
+	PickScroll.Size = UDim2.new(0.9, 0, 0, 62)
+	PickScroll.Position = UDim2.new(0.05, 0, 0, 42)
+	PickScroll.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+	PickScroll.BackgroundTransparency = 0.06
+	PickScroll.BorderSizePixel = 0
+	PickScroll.Visible = false
+	PickScroll.ScrollBarThickness = 4
+	PickScroll.ZIndex = 20
+	if not PickScroll:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", PickScroll).CornerRadius = UDim.new(0, 4)
+	end
+	if not PickScroll:FindFirstChildOfClass("UIListLayout") then
+		Instance.new("UIListLayout", PickScroll).Padding = UDim.new(0, 2)
+	end
+
+	PickBtn.MouseButton1Click:Connect(function()
+		PickScroll.Visible = not PickScroll.Visible
+		if PickScroll.Visible then
+			for _, c in ipairs(PickScroll:GetChildren()) do
+				if c:IsA("TextButton") then c:Destroy() end
+			end
+			local list = Players:GetPlayers()
+			for _, plr in ipairs(list) do
+				local b = Instance.new("TextButton", PickScroll)
+				b.Size = UDim2.new(1, -4, 0, 20)
+				b.BackgroundColor3 = Color3.fromRGB(36, 40, 48)
+				b.BorderSizePixel = 0
+				b.Text = plr.Name
+				b.Font = Enum.Font.GothamMedium
+				b.TextSize = 10
+				b.TextColor3 = BLANCO_FINO
+				b.AutoButtonColor = false
+				b.ZIndex = 21
+				Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+				b.MouseButton1Click:Connect(function()
+					TargetBox.Text = plr.Name
+					PickScroll.Visible = false
+				end)
+			end
+			PickScroll.CanvasSize = UDim2.new(0, 0, 0, #list * 22)
+		end
+	end)
+
+	local BattleBtn = ScrollMods:FindFirstChild("UndertaleBattleBtn") or Instance.new("TextButton", ScrollMods)
+	BattleBtn.Name = "UndertaleBattleBtn"
+	BattleBtn.Size = UDim2.new(0.9, 0, 0, 32)
+	BattleBtn.Position = UDim2.new(0.05, 0, 0, 46)
+	BattleBtn.BackgroundColor3 = PANEL_BG
+	BattleBtn.BackgroundTransparency = 0.2
+	BattleBtn.BorderSizePixel = 0
+	BattleBtn.Text = "Undertale Encounter"
+	BattleBtn.Font = Enum.Font.GothamBold
+	BattleBtn.TextSize = 10
+	BattleBtn.TextColor3 = BLANCO_FINO
+	BattleBtn.AutoButtonColor = false
+	if not BattleBtn:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", BattleBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	local BattleStroke = BattleBtn:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke", BattleBtn)
+	BattleStroke.Color = BLANCO_FINO
+	BattleStroke.Thickness = 1
+	BattleStroke.Transparency = 0.65
+
+	-- GESTION DE MODERADORES (EXCLUSIVA DE FABI_202422)
+	local RoleStatus = ScrollMods:FindFirstChild("ModRoleStatus") or Instance.new("TextLabel", ScrollMods)
+	RoleStatus.Name = "ModRoleStatus"
+	RoleStatus.Size = UDim2.new(0.9, 0, 0, 18)
+	RoleStatus.Position = UDim2.new(0.05, 0, 0, 92)
+	RoleStatus.BackgroundTransparency = 1
+	RoleStatus.Font = Enum.Font.GothamMedium
+	RoleStatus.TextSize = 9
+	RoleStatus.TextXAlignment = Enum.TextXAlignment.Left
+	RoleStatus.TextColor3 = BLANCO_FINO
+
+	local function refreshAuthText()
+		if isFabiOwner() then
+			RoleStatus.Text = "Auth: Fabi_202422 (Mod Manager Active)"
+		elseif isAuthorizedMod() then
+			RoleStatus.Text = "Auth: Mod (Only Fabi_202422 can add mods)"
+		else
+			RoleStatus.Text = "Auth: Locked (Fabi_202422 approval required)"
+		end
+	end
+	refreshAuthText()
+
+	local ModUserBox = ScrollMods:FindFirstChild("ModUserBox") or Instance.new("TextBox", ScrollMods)
+	ModUserBox.Name = "ModUserBox"
+	ModUserBox.Size = UDim2.new(0.9, 0, 0, 26)
+	ModUserBox.Position = UDim2.new(0.05, 0, 0, 114)
+	ModUserBox.BackgroundColor3 = PANEL_BG
+	ModUserBox.BackgroundTransparency = 0.35
+	ModUserBox.BorderSizePixel = 0
+	ModUserBox.PlaceholderText = "Add / Remove Mod (Fabi_202422 only)..."
+	ModUserBox.Text = ""
+	ModUserBox.Font = Enum.Font.Gotham
+	ModUserBox.TextSize = 9
+	ModUserBox.TextColor3 = BLANCO_FINO
+	ModUserBox.ClearTextOnFocus = false
+	if not ModUserBox:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", ModUserBox).CornerRadius = UDim.new(0, 4)
+	end
+
+	local AddModBtn = ScrollMods:FindFirstChild("ModAddBtn") or Instance.new("TextButton", ScrollMods)
+	AddModBtn.Name = "ModAddBtn"
+	AddModBtn.Size = UDim2.new(0.44, 0, 0, 26)
+	AddModBtn.Position = UDim2.new(0.05, 0, 0, 146)
+	AddModBtn.BackgroundColor3 = PANEL_BG
+	AddModBtn.BackgroundTransparency = 0.25
+	AddModBtn.BorderSizePixel = 0
+	AddModBtn.Text = "Add Mod"
+	AddModBtn.Font = Enum.Font.GothamBold
+	AddModBtn.TextSize = 9
+	AddModBtn.TextColor3 = BLANCO_FINO
+	AddModBtn.AutoButtonColor = false
+	if not AddModBtn:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", AddModBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	local DelModBtn = ScrollMods:FindFirstChild("ModDelBtn") or Instance.new("TextButton", ScrollMods)
+	DelModBtn.Name = "ModDelBtn"
+	DelModBtn.Size = UDim2.new(0.44, 0, 0, 26)
+	DelModBtn.Position = UDim2.new(0.51, 0, 0, 146)
+	DelModBtn.BackgroundColor3 = PANEL_BG
+	DelModBtn.BackgroundTransparency = 0.25
+	DelModBtn.BorderSizePixel = 0
+	DelModBtn.Text = "Remove Mod"
+	DelModBtn.Font = Enum.Font.GothamBold
+	DelModBtn.TextSize = 9
+	DelModBtn.TextColor3 = BLANCO_FINO
+	DelModBtn.AutoButtonColor = false
+	if not DelModBtn:FindFirstChildOfClass("UICorner") then
+		Instance.new("UICorner", DelModBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	AddModBtn.MouseButton1Click:Connect(function()
+		if not isFabiOwner() then
+			RoleStatus.Text = "Denied: Only Fabi_202422 can add moderators."
+			return
+		end
+		local u = string.lower((ModUserBox.Text:match("^%s*(.-)%s*$") or ""):gsub('"', ''))
+		if u == "" then return end
+		_G.J00B_AuthorizedMods[u] = true
+		sendModPayload([===[
+			_G.J00B_AuthorizedMods = _G.J00B_AuthorizedMods or {["fabi_202422"] = true}
+			_G.J00B_AuthorizedMods["]===] .. u .. [===[ "] = true
+		]===])
+		RoleStatus.Text = "Mod added: " .. u
+	end)
+
+	DelModBtn.MouseButton1Click:Connect(function()
+		if not isFabiOwner() then
+			RoleStatus.Text = "Denied: Only Fabi_202422 can remove moderators."
+			return
+		end
+		local u = string.lower((ModUserBox.Text:match("^%s*(.-)%s*$") or ""):gsub('"', ''))
+		if u == "" or u == OWNER_NAME then return end
+		_G.J00B_AuthorizedMods[u] = nil
+		sendModPayload([===[
+			_G.J00B_AuthorizedMods = _G.J00B_AuthorizedMods or {["fabi_202422"] = true}
+			_G.J00B_AuthorizedMods["]===] .. u .. [===[ "] = nil
+		]===])
+		RoleStatus.Text = "Mod removed: " .. u
+	end)
+
+	-- EJECUCION DEL ENCUENTRO UNDERTALE EN LA PANTALLA DEL OBJETIVO
+	BattleBtn.MouseButton1Click:Connect(function()
+		if not isAuthorizedMod() then
+			RoleStatus.Text = "Denied: You are not an authorized mod."
+			return
+		end
+		local target = (TargetBox.Text:match("^%s*(.-)%s*$") or ""):gsub('"', '')
+		if target == "" then return end
+		local invoker = tostring((Players.LocalPlayer and Players.LocalPlayer.Name) or MiUsuario or "Fabi_202422"):gsub('"', '')
+
+		local serverPayload = [===[
+			pcall(function()
+				local Players = game:GetService("Players")
+				local targetPlr = nil
+				for _, p in ipairs(Players:GetPlayers()) do
+					if string.lower(p.Name) == string.lower("]===] .. target .. [===[") then
+						targetPlr = p
+						break
+					end
+				end
+				if not targetPlr then return end
+
+				local invokerPlr = Players:FindFirstChild("]===] .. invoker .. [===[")
+				local invokerUserId = invokerPlr and invokerPlr.UserId or 1
+				local invokerName = invokerPlr and invokerPlr.Name or "]===] .. invoker .. [===["
+
+				local pgui = targetPlr:FindFirstChildOfClass("PlayerGui")
+				if not pgui then return end
+				local old = pgui:FindFirstChild("J00B_UndertaleDuel")
+				if old then old:Destroy() end
+
+				local sg = Instance.new("ScreenGui")
+				sg.Name = "J00B_UndertaleDuel"
+				sg.IgnoreGuiInset = true
+				sg.ResetOnSpawn = false
+				sg.DisplayOrder = 9999
+				sg.Parent = pgui
+
+				local function playSoundId(id, vol, looped)
+					local s = Instance.new("Sound")
+					s.SoundId = "rbxassetid://" .. tostring(id)
+					s.Volume = vol or 1
+					s.Looped = looped == true
+					s.Parent = sg
+					s:Play()
+					if not looped then
+						game:GetService("Debris"):AddItem(s, 7)
+					end
+					return s
+				end
+
+				local bg = Instance.new("Frame", sg)
+				bg.Name = "DuelBg"
+				bg.Size = UDim2.new(1, 0, 1, 0)
+				bg.BackgroundColor3 = Color3.new(0, 0, 0)
+				bg.BorderSizePixel = 0
+
+				local stage = Instance.new("Frame", bg)
+				stage.Name = "DuelStage"
+				stage.Size = UDim2.new(0, 380, 0, 415)
+				stage.Position = UDim2.new(0.5, -190, 0.5, -207)
+				stage.BackgroundTransparency = 1
+
+				-- Globo de texto filosofico en ingles directo sobre la cabeza del personaje
+				local bubble = Instance.new("Frame", stage)
+				bubble.Name = "SpeechBubble"
+				bubble.Size = UDim2.new(0, 210, 0, 44)
+				bubble.Position = UDim2.new(0.5, 18, 0, 8)
+				bubble.BackgroundColor3 = Color3.new(0, 0, 0)
+				bubble.BorderSizePixel = 0
+				bubble.ZIndex = 12
+				Instance.new("UICorner", bubble).CornerRadius = UDim.new(0, 6)
+
+				local bStroke = Instance.new("UIStroke", bubble)
+				bStroke.Color = Color3.fromRGB(242, 245, 250)
+				bStroke.Thickness = 2
+
+				local bubbleText = Instance.new("TextLabel", bubble)
+				bubbleText.Size = UDim2.new(1, -10, 1, -6)
+				bubbleText.Position = UDim2.new(0, 5, 0, 3)
+				bubbleText.BackgroundTransparency = 1
+				bubbleText.Font = Enum.Font.Code
+				bubbleText.TextSize = 10
+				bubbleText.TextWrapped = true
+				bubbleText.TextColor3 = Color3.fromRGB(242, 245, 250)
+				bubbleText.ZIndex = 13
+				bubbleText.Text = "Even in darkness, choice defines fate."
+
+				-- Colita del globo apuntando hacia la cabeza del rig
+				local tail = Instance.new("Frame", bubble)
+				tail.Size = UDim2.new(0, 10, 0, 10)
+				tail.Position = UDim2.new(0, -5, 0.5, -5)
+				tail.Rotation = 45
+				tail.BackgroundColor3 = Color3.new(0, 0, 0)
+				tail.BorderSizePixel = 0
+				tail.ZIndex = 12
+				local tStroke = Instance.new("UIStroke", tail)
+				tStroke.Color = Color3.fromRGB(242, 245, 250)
+				tStroke.Thickness = 2
+
+				-- ViewportFrame con el avatar del atacante bailando arriba
+				local vp = Instance.new("ViewportFrame", stage)
+				vp.Size = UDim2.new(0, 175, 0, 175)
+				vp.Position = UDim2.new(0.5, -135, 0, 14)
+				vp.BackgroundTransparency = 1
+				vp.LightColor = Color3.new(1, 1, 1)
+				vp.Ambient = Color3.fromRGB(210, 210, 210)
+				vp.ZIndex = 8
+
+				local world = Instance.new("WorldModel", vp)
+				local cam = Instance.new("Camera", vp)
+				vp.CurrentCamera = cam
+
+				local rig = nil
+				pcall(function()
+					if invokerPlr and invokerPlr.Character then
+						invokerPlr.Character.Archivable = true
+						rig = invokerPlr.Character:Clone()
+						invokerPlr.Character.Archivable = false
+					else
+						rig = Players:CreateHumanoidModelFromUserId(invokerUserId)
+					end
+				end)
+
+				local anchorPart = nil
+				if rig then
+					for _, d in ipairs(rig:GetDescendants()) do
+						if d:IsA("Script") or d:IsA("LocalScript") or d:IsA("Sound") then
+							d:Destroy()
+						elseif d:IsA("BasePart") then
+							d.Anchored = true
+							d.CanCollide = false
+						end
+					end
+					anchorPart = rig:FindFirstChild("HumanoidRootPart") or rig:FindFirstChild("Torso") or rig:FindFirstChild("UpperTorso") or rig:FindFirstChildWhichIsA("BasePart")
+					if anchorPart and not rig.PrimaryPart then
+						rig.PrimaryPart = anchorPart
+					end
+					rig.Parent = world
+					rig:PivotTo(CFrame.new(0, 0, 0))
+					cam.CFrame = CFrame.new(Vector3.new(0, 1.35, -5.8), Vector3.new(0, 1.15, 0))
+				end
+
+				-- Caja de combate estilo Undertale (borde blanco fino)
+				local box = Instance.new("Frame", stage)
+				box.Name = "BattleBox"
+				box.Size = UDim2.new(0, 310, 0, 155)
+				box.Position = UDim2.new(0.5, -155, 0, 198)
+				box.BackgroundColor3 = Color3.new(0, 0, 0)
+				box.BorderSizePixel = 0
+				box.ZIndex = 9
+
+				local stroke = Instance.new("UIStroke", box)
+				stroke.Color = Color3.fromRGB(242, 245, 250)
+				stroke.Thickness = 3
+
+				local infoBar = Instance.new("TextLabel", stage)
+				infoBar.Size = UDim2.new(0, 310, 0, 24)
+				infoBar.Position = UDim2.new(0.5, -155, 0, 360)
+				infoBar.BackgroundTransparency = 1
+				infoBar.Font = Enum.Font.Code
+				infoBar.TextSize = 14
+				infoBar.TextColor3 = Color3.fromRGB(242, 245, 250)
+				infoBar.TextXAlignment = Enum.TextXAlignment.Left
+				infoBar.ZIndex = 10
+				infoBar.Text = string.upper(targetPlr.Name) .. "   LV 1   HP 20/20   VS " .. string.upper(invokerName)
+
+				-- Corazon pixelado (matriz de pixeles de 2x2)
+				local heartPattern = {
+					".##...##.",
+					"#########",
+					"#########",
+					"#########",
+					".#######.",
+					"..#####..",
+					"...###...",
+					"....#...."
+				}
+				local pxSize = 2
+				local heartW = #heartPattern[1] * pxSize
+				local heartH = #heartPattern * pxSize
+
+				local soulHolder = Instance.new("Frame", box)
+				soulHolder.Name = "PixelSoul"
+				soulHolder.Size = UDim2.new(0, heartW, 0, heartH)
+				soulHolder.Position = UDim2.new(0.5, -math.floor(heartW / 2), 0.5, -math.floor(heartH / 2))
+				soulHolder.BackgroundTransparency = 1
+				soulHolder.ZIndex = 14
+
+				local soulPixels = {}
+				for r, rowStr in ipairs(heartPattern) do
+					for c = 1, #rowStr do
+						if string.sub(rowStr, c, c) == "#" then
+							local px = Instance.new("Frame", soulHolder)
+							px.Size = UDim2.new(0, pxSize, 0, pxSize)
+							local ox = (c - 1) * pxSize
+							local oy = (r - 1) * pxSize
+							px.Position = UDim2.new(0, ox, 0, oy)
+							px.BackgroundColor3 = Color3.fromRGB(255, 22, 22)
+							px.BorderSizePixel = 0
+							px.ZIndex = 15
+							table.insert(soulPixels, { frame = px, ox = ox, oy = oy })
+						end
+					end
+				end
+
+				-- Controles tactiles para movil (se leen directo en el loop principal sin depender de LocalScript)
+				local dirX, dirY = 0, 0
+				local padHolder = Instance.new("Frame", bg)
+				padHolder.Size = UDim2.new(0, 114, 0, 114)
+				padHolder.Position = UDim2.new(0, 24, 1, -138)
+				padHolder.BackgroundTransparency = 1
+				padHolder.ZIndex = 20
+
+				local function makePadBtn(txt, x, y, dx, dy)
+					local b = Instance.new("TextButton", padHolder)
+					b.Size = UDim2.new(0, 36, 0, 36)
+					b.Position = UDim2.new(0, x, 0, y)
+					b.BackgroundColor3 = Color3.fromRGB(16, 18, 22)
+					b.Text = txt
+					b.Font = Enum.Font.Code
+					b.TextSize = 14
+					b.TextColor3 = Color3.fromRGB(242, 245, 250)
+					b.AutoButtonColor = false
+					b.ZIndex = 21
+					local st = Instance.new("UIStroke", b)
+					st.Color = Color3.fromRGB(242, 245, 250)
+					st.Thickness = 1
+					b.MouseButton1Down:Connect(function() dirX, dirY = dx, dy end)
+					b.InputBegan:Connect(function(inp)
+						if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+							dirX, dirY = dx, dy
+						end
+					end)
+										b.MouseButton1Up:Connect(function()
+						if dirX == dx and dirY == dy then dirX, dirY = 0, 0 end
+					end)
+					b.InputEnded:Connect(function(inp)
+						if inp.UserInputType == Enum.UserInputType.Touch or inp.UserInputType == Enum.UserInputType.MouseButton1 then
+							if dirX == dx and dirY == dy then dirX, dirY = 0, 0 end
+						end
+					end)
+					b.MouseLeave:Connect(function()
+						if dirX == dx and dirY == dy then dirX, dirY = 0, 0 end
+					end)
+				end
+				makePadBtn("^", 39, 0,  0, -1)
+				makePadBtn("v", 39, 78, 0,  1)
+				makePadBtn("<", 0,  39, -1, 0)
+				makePadBtn(">", 78, 39, 1,  0)
+
+				-- Suena al inicio: audio de spawn + musica de pelea en loop (ambos al arrancar)
+				playSoundId(137581129656194, 1.2, false)
+				local battleMusic = playSoundId(136438088630687, 0.9, true)
+
+				local quotes = {
+					"We fear the end only because we cling to illusions.",
+					"Every dodge is a quiet rebellion against inevitability.",
+					"Control is a mirror; what you see is your own hesitation.",
+					"A soul breaks not from pain, but from forgetting why it stood."
+				}
+
+				task.spawn(function()
+					local hp = 20
+					local sx = math.floor((310 - heartW) / 2)
+					local sy = math.floor((155 - heartH) / 2)
+					local bullets = {}
+					local t0 = os.clock()
+					local lastSpawn = 0
+					local lastQuote = -4
+					local quoteIdx = 1
+					local invuln = 0
+					local died = false
+
+					while sg.Parent and (os.clock() - t0) < 22 and hp > 0 do
+						local dt = task.wait(0.03)
+						local elapsed = os.clock() - t0
+
+						-- Cambiar frase filosofica en ingles cada 4.5s
+						if elapsed - lastQuote >= 4.5 then
+							lastQuote = elapsed
+							bubbleText.Text = quotes[quoteIdx]
+							quoteIdx = (quoteIdx % #quotes) + 1
+						end
+
+						-- Mover corazon usando pad tactil (y teclado si el entorno lo permite)
+						local mx, my = dirX, dirY
+						pcall(function()
+							local UIS = game:GetService("UserInputService")
+							if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then mx -= 1 end
+							if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then mx += 1 end
+							if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then my -= 1 end
+							if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then my += 1 end
+						end)
+
+						if mx ~= 0 or my ~= 0 then
+							local len = math.sqrt(mx * mx + my * my)
+							mx, my = mx / len, my / len
+							sx = math.clamp(sx + mx * 165 * dt, 4, 310 - heartW - 4)
+							sy = math.clamp(sy + my * 165 * dt, 4, 155 - heartH - 4)
+							soulHolder.Position = UDim2.new(0, sx, 0, sy)
+						end
+
+						-- Baile ritmico del avatar arriba
+						if rig then
+							local bounce = math.abs(math.sin(elapsed * 7.5)) * 0.35
+							local sway = math.sin(elapsed * 3.75) * 0.38
+							local cf = CFrame.new(math.sin(elapsed * 3.75) * 0.25, bounce, 0) * CFrame.Angles(0, sway, math.sin(elapsed * 7.5) * 0.12)
+							if rig.PrimaryPart then
+								rig:PivotTo(cf)
+							elseif anchorPart then
+								anchorPart.CFrame = cf
+							end
+						end
+
+						-- Generar proyectiles dentro del cuadro
+						if elapsed - lastSpawn >= 0.42 then
+							lastSpawn = elapsed
+							local p = Instance.new("Frame", box)
+							p.BackgroundColor3 = Color3.fromRGB(242, 245, 250)
+							p.BorderSizePixel = 0
+							p.ZIndex = 11
+							if math.random(1, 2) == 1 then
+								p.Size = UDim2.new(0, 8, 0, 26)
+								p.Position = UDim2.new(0, 300, 0, math.random(4, 125))
+								table.insert(bullets, { inst = p, vx = -145, vy = 0 })
+							else
+								p.Size = UDim2.new(0, 26, 0, 8)
+								p.Position = UDim2.new(0, math.random(4, 280), 0, 0)
+								table.insert(bullets, { inst = p, vx = 0, vy = 115 })
+							end
+						end
+
+						if invuln > 0 then
+							invuln -= dt
+							for _, item in ipairs(soulPixels) do
+								item.frame.BackgroundTransparency = (math.floor(elapsed * 20) % 2 == 0) and 0.65 or 0
+							end
+						else
+							for _, item in ipairs(soulPixels) do
+								item.frame.BackgroundTransparency = 0
+							end
+						end
+
+						for i = #bullets, 1, -1 do
+							local b = bullets[i]
+							if b.inst and b.inst.Parent then
+								local nx = b.inst.Position.X.Offset + b.vx * dt
+								local ny = b.inst.Position.Y.Offset + b.vy * dt
+								b.inst.Position = UDim2.new(0, nx, 0, ny)
+
+								if invuln <= 0 then
+									local bw, bh = b.inst.Size.X.Offset, b.inst.Size.Y.Offset
+									if sx < nx + bw and sx + heartW > nx and sy < ny + bh and sy + heartH > ny then
+										hp = math.max(0, hp - 4)
+										invuln = 0.75
+										infoBar.Text = string.upper(targetPlr.Name) .. "   LV 1   HP " .. hp .. "/20   VS " .. string.upper(invokerName)
+										if hp <= 0 then
+											died = true
+											break
+										end
+									end
+								end
+
+								if nx < -30 or ny > 165 then
+									b.inst:Destroy()
+									table.remove(bullets, i)
+								end
+							else
+								table.remove(bullets, i)
+							end
+						end
+					end
+
+					-- La musica de pelea (136438088630687) sigue sonando aunque pierdas
+					if sg.Parent then
+						if died then
+							bubbleText.Text = "Even when shattered, echo remains."
+							playSoundId(140721035016341, 1.4, false)
+							infoBar.Text = string.upper(targetPlr.Name) .. "   LV 1   HP 0/20   VS " .. string.upper(invokerName)
+							task.wait(0.35)
+
+							playSoundId(87975986138262, 1.4, false)
+							local shards = {}
+							for _, item in ipairs(soulPixels) do
+								local ang = math.random() * math.pi * 2
+								local spd = math.random(45, 130)
+								table.insert(shards, {
+									f = item.frame,
+									x = item.ox,
+									y = item.oy,
+									vx = math.cos(ang) * spd,
+									vy = math.sin(ang) * spd - 35
+								})
+							end
+							for _ = 1, 22 do
+								local dt = task.wait(0.03)
+								for _, sh in ipairs(shards) do
+									if sh.f and sh.f.Parent then
+										sh.vy += 180 * dt
+										sh.x += sh.vx * dt
+										sh.y += sh.vy * dt
+										sh.f.Position = UDim2.new(0, sh.x, 0, sh.y)
+									end
+								end
+							end
+							infoBar.Text = "* DETERMINATION SHATTERED..."
+						else
+							infoBar.Text = "* ENCOUNTER COMPLETE."
+						end
+						task.wait(1.6)
+						if battleMusic then pcall(function() battleMusic:Stop() end) end
+						if sg.Parent then sg:Destroy() end
+					end
+				end)
+			end)
+		]===]
+
+		sendModPayload(serverPayload)
+	end)
+end)
+--======================================================================
+--    EXTENSION PART 6-PC: TECLADO (WASD / FLECHAS) EN COMPUTADORA
+--======================================================================
+
+pcall(function()
+	local Players = game:GetService("Players")
+	local UIS = game:GetService("UserInputService")
+	local CAS = game:GetService("ContextActionService")
+	local RunService = game:GetService("RunService")
+
+	local localPlr = Players.LocalPlayer
+	if not localPlr then return end
+	local pgui = localPlr:FindFirstChildOfClass("PlayerGui")
+	if not pgui then return end
+
+	if _G.J00B_PC_SoulConn then
+		pcall(function() _G.J00B_PC_SoulConn:Disconnect() end)
+		_G.J00B_PC_SoulConn = nil
+	end
+	pcall(function() CAS:UnbindAction("J00B_BlockMovePC") end)
+
+	local keysHeld = {
+		Left = false,
+		Right = false,
+		Up = false,
+		Down = false
+	}
+
+	local function actualizarDireccion(keyCode, down)
+		if keyCode == Enum.KeyCode.A or keyCode == Enum.KeyCode.Left then
+			keysHeld.Left = down
+		elseif keyCode == Enum.KeyCode.D or keyCode == Enum.KeyCode.Right then
+			keysHeld.Right = down
+		elseif keyCode == Enum.KeyCode.W or keyCode == Enum.KeyCode.Up then
+			keysHeld.Up = down
+		elseif keyCode == Enum.KeyCode.S or keyCode == Enum.KeyCode.Down then
+			keysHeld.Down = down
+		end
+	end
+
+	local soulX, soulY = nil, nil
+	local lastSoulRef = nil
+
+	_G.J00B_PC_SoulConn = RunService.RenderStepped:Connect(function(dt)
+		local sg = pgui:FindFirstChild("J00B_UndertaleDuel")
+		if not sg then
+			soulX, soulY, lastSoulRef = nil, nil, nil
+			pcall(function() CAS:UnbindAction("J00B_BlockMovePC") end)
+			return
+		end
+
+		local bg = sg:FindFirstChild("DuelBg")
+		local stage = bg and bg:FindFirstChild("DuelStage")
+		local box = stage and stage:FindFirstChild("BattleBox")
+		local soul = box and box:FindFirstChild("PixelSoul")
+		if not box or not soul then return end
+
+		if soul ~= lastSoulRef then
+			lastSoulRef = soul
+			soulX = soul.Position.X.Offset
+			soulY = soul.Position.Y.Offset
+		end
+
+		local mx, my = 0, 0
+		if keysHeld.Left  or UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left)  then mx -= 1 end
+		if keysHeld.Right or UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then mx += 1 end
+		if keysHeld.Up    or UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up)    then my -= 1 end
+		if keysHeld.Down  or UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down)  then my += 1 end
+
+		if mx ~= 0 or my ~= 0 then
+			local len = math.sqrt(mx * mx + my * my)
+			mx, my = mx / len, my / len
+
+			local maxX = math.max(4, box.AbsoluteSize.X - soul.AbsoluteSize.X - 4)
+			local maxY = math.max(4, box.AbsoluteSize.Y - soul.AbsoluteSize.Y - 4)
+
+			soulX = math.clamp((soulX or soul.Position.X.Offset) + mx * 175 * dt, 4, maxX)
+			soulY = math.clamp((soulY or soul.Position.Y.Offset) + my * 175 * dt, 4, maxY)
+			soul.Position = UDim2.new(0, math.floor(soulX), 0, math.floor(soulY))
+		end
+	end)
+
+	UIS.InputBegan:Connect(function(input, gp)
+		if gp then return end
+		actualizarDireccion(input.KeyCode, true)
+	end)
+
+	UIS.InputEnded:Connect(function(input)
+		actualizarDireccion(input.KeyCode, false)
+	end)
 end)
