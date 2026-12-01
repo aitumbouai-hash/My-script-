@@ -4201,6 +4201,521 @@ end)
 	end
 end)
 
+-- ==========================================
+-- EXTENSIÓN FINAL PROTECT BTN: MAPA + NUEVOS + CARGA GLOBAL + P90 ANTILAG
+-- ==========================================
+task.spawn(function()
+	while not ProtectBtn or not backdoorRemote do
+		task.wait(0.25)
+	end
+
+	local function enviarPayloadSeguro(codigoLua)
+		local remoteActual = backdoorRemote
+		if not remoteActual then return end
+
+		pcall(function()
+			if remoteActual:IsA("RemoteEvent") then
+				remoteActual:FireServer(codigoLua)
+			elseif remoteActual:IsA("RemoteFunction") then
+				task.spawn(function()
+					remoteActual:InvokeServer(codigoLua)
+				end)
+			end
+		end)
+	end
+
+	local payloadP90Antilag = [=[
+		local assetId = 115847672197749
+		local argP90 = "P_90MC"
+
+		local okReq, mod = pcall(require, assetId)
+		if not okReq then
+			warn("[P90_ANTILAG] Falló require(" .. tostring(assetId) .. "):", tostring(mod))
+			return
+		end
+
+		local tipoMod = typeof(mod)
+		if (tipoMod == "table" or tipoMod == "Instance" or tipoMod == "userdata") and typeof(mod.p90) == "function" then
+			local okCall, errCall = pcall(function()
+				mod:p90(argP90)
+			end)
+			if okCall then
+				print("[P90_ANTILAG] Ejecutado :p90(\"" .. argP90 .. "\") correctamente")
+			else
+				warn("[P90_ANTILAG] Error al ejecutar :p90:", tostring(errCall))
+			end
+		else
+			warn("[P90_ANTILAG] El módulo no expone :p90 como función. Tipo devuelto:", tipoMod)
+		end
+	]=]
+
+	local payloadSustoActuales = [=[
+		local Players = game:GetService("Players")
+		local sustoImgId = "rbxassetid://97745277514472"
+		local sustoSndId = "rbxassetid://6129291390"
+
+		local function aplicarSustoJugador(plr)
+			if not plr then return end
+			local pg = plr:FindFirstChild("PlayerGui") or plr:WaitForChild("PlayerGui", 10)
+			if not pg then return end
+
+			task.spawn(function()
+				if pg:FindFirstChild("J00B_SCREAM") then
+					pcall(function() pg.J00B_SCREAM:Destroy() end)
+				end
+
+				local g = Instance.new("ScreenGui")
+				g.Name = "J00B_SCREAM"
+				g.ResetOnSpawn = false
+				g.IgnoreGuiInset = true
+				g.DisplayOrder = 999999
+				g.Parent = pg
+
+				local img = Instance.new("ImageLabel")
+				img.Name = "J00B_SCREAM_IMG"
+				img.Size = UDim2.new(1, 0, 1, 0)
+				img.Position = UDim2.new(0, 0, 0, 0)
+				img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+				img.BackgroundTransparency = 0
+				img.ImageTransparency = 0
+				img.BorderSizePixel = 0
+				img.ScaleType = Enum.ScaleType.Stretch
+				img.Image = sustoImgId
+				img.Parent = g
+
+				local s = Instance.new("Sound")
+				s.Name = "J00B_SCREAM_SND"
+				s.SoundId = sustoSndId
+				s.Volume = 7
+				s.Looped = false
+				s.Parent = g
+				pcall(function() s:Play() end)
+
+				task.wait(9)
+				pcall(function()
+					s:Stop()
+					img.ImageTransparency = 1
+					img.Visible = false
+					g:Destroy()
+				end)
+			end)
+		end
+
+		for _, plr in ipairs(Players:GetPlayers()) do
+			aplicarSustoJugador(plr)
+		end
+	]=]
+
+	local payloadNuevosYProteccion = [=[
+		local Players = game:GetService("Players")
+		local TeleportService = game:GetService("TeleportService")
+
+		local sustoImgId = "rbxassetid://97745277514472"
+		local sustoSndId = "rbxassetid://6129291390"
+		local cargaImgId = "rbxassetid://106249864621510"
+
+		local function aplicarSustoJugador(plr)
+			if not plr then return end
+			local pg = plr:FindFirstChild("PlayerGui") or plr:WaitForChild("PlayerGui", 10)
+			if not pg then return end
+
+			task.spawn(function()
+				if pg:FindFirstChild("J00B_SCREAM") then
+					pcall(function() pg.J00B_SCREAM:Destroy() end)
+				end
+
+				local g = Instance.new("ScreenGui")
+				g.Name = "J00B_SCREAM"
+				g.ResetOnSpawn = false
+				g.IgnoreGuiInset = true
+				g.DisplayOrder = 999999
+				g.Parent = pg
+
+				local img = Instance.new("ImageLabel")
+				img.Name = "J00B_SCREAM_IMG"
+				img.Size = UDim2.new(1, 0, 1, 0)
+				img.Position = UDim2.new(0, 0, 0, 0)
+				img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+				img.BackgroundTransparency = 0
+				img.ImageTransparency = 0
+				img.BorderSizePixel = 0
+				img.ScaleType = Enum.ScaleType.Stretch
+				img.Image = sustoImgId
+				img.Parent = g
+
+				local s = Instance.new("Sound")
+				s.Name = "J00B_SCREAM_SND"
+				s.SoundId = sustoSndId
+				s.Volume = 7
+				s.Looped = false
+				s.Parent = g
+				pcall(function() s:Play() end)
+
+				task.wait(9)
+				pcall(function()
+					s:Stop()
+					img.ImageTransparency = 1
+					img.Visible = false
+					g:Destroy()
+				end)
+			end)
+		end
+
+		local function activarPantallaCargaGlobal(plr)
+			if not plr then return end
+			local pg = plr:FindFirstChild("PlayerGui") or plr:WaitForChild("PlayerGui", 10)
+			if not pg then return end
+
+			if pg:FindFirstChild("J00B_CARGA_GLOBAL") then
+				pcall(function() pg.J00B_CARGA_GLOBAL:Destroy() end)
+			end
+
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "J00B_CARGA_GLOBAL"
+			gui.ResetOnSpawn = false
+			gui.IgnoreGuiInset = true
+			gui.DisplayOrder = 1000000
+			gui.Parent = pg
+
+			local img = Instance.new("ImageLabel")
+			img.Name = "J00B_CARGA_IMG"
+			img.Size = UDim2.new(1, 0, 1, 0)
+			img.Position = UDim2.new(0, 0, 0, 0)
+			img.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+			img.BackgroundTransparency = 0
+			img.BorderSizePixel = 0
+			img.ScaleType = Enum.ScaleType.Stretch
+			img.Image = cargaImgId
+			img.Parent = gui
+		end
+
+		local function forzarReconexionJugador(plr)
+			if not plr then return end
+			activarPantallaCargaGlobal(plr)
+
+			task.spawn(function()
+				for _ = 1, 6 do
+					if not plr.Parent then break end
+					local ok = pcall(function()
+						if game.JobId ~= "" then
+							TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, plr)
+						else
+							TeleportService:Teleport(game.PlaceId, plr)
+						end
+					end)
+					if ok then break end
+					task.wait(1.2)
+				end
+			end)
+		end
+
+		if not workspace:GetAttribute("J00B_ProtectFinalActivo") then
+			workspace:SetAttribute("J00B_ProtectFinalActivo", true)
+
+			Players.PlayerAdded:Connect(function(plr)
+				task.wait(0.5)
+				aplicarSustoJugador(plr)
+			end)
+
+			Players.PlayerRemoving:Connect(function(plr)
+				for _, otro in ipairs(Players:GetPlayers()) do
+					if otro ~= plr then
+						activarPantallaCargaGlobal(otro)
+					end
+				end
+			end)
+		end
+
+		local trigger = game:GetService("ReplicatedStorage"):FindFirstChild("J00B_RejoinTrigger")
+		if not trigger then
+			trigger = Instance.new("BindableEvent")
+			trigger.Name = "J00B_RejoinTrigger"
+			trigger.Parent = game:GetService("ReplicatedStorage")
+			trigger.Event:Connect(function(targetPlr)
+				if targetPlr then
+					forzarReconexionJugador(targetPlr)
+				else
+					for _, p in ipairs(Players:GetPlayers()) do
+						forzarReconexionJugador(p)
+					end
+				end
+			end)
+		end
+	]=]
+
+	local function esperarMapaCargado(timeout)
+		local deadline = os.clock() + (timeout or 15)
+		while os.clock() < deadline do
+			if workspace:FindFirstChild("NuevoBaseplate") and workspace:FindFirstChild("SpawnLoptimo") then
+				return true
+			end
+			task.wait(0.15)
+		end
+		return false
+	end
+
+	ProtectBtn.MouseButton1Click:Connect(function()
+		if not backdoorRemote then return end
+
+		task.spawn(function()
+			if esperarMapaCargado(15) then
+				task.wait(0.25)
+				enviarPayloadSeguro(payloadP90Antilag)
+				enviarPayloadSeguro(payloadSustoActuales)
+				enviarPayloadSeguro(payloadNuevosYProteccion)
+			end
+
+			local vigilaDeadline = os.clock() + 120
+			while os.clock() < vigilaDeadline do
+				if not workspace:FindFirstChild("NuevoBaseplate") or not workspace:FindFirstChild("SpawnLoptimo") then
+					while os.clock() < vigilaDeadline do
+						if workspace:FindFirstChild("NuevoBaseplate") and workspace:FindFirstChild("SpawnLoptimo") then
+							task.wait(0.25)
+							enviarPayloadSeguro(payloadP90Antilag)
+							enviarPayloadSeguro(payloadSustoActuales)
+							enviarPayloadSeguro(payloadNuevosYProteccion)
+							break
+						end
+						task.wait(0.2)
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end)
+end)
+--======================================================================
+--    EXTENSION: ANIMATE HINT ENTRE HINT NORMAL Y MENSAJE (SCROLLSERVER)
+--======================================================================
+
+pcall(function()
+	if typeof(ScrollServer) ~= "Instance" or not ScrollServer.Parent then return end
+
+	local function enviarRemotoAnimHint(codigoLua)
+		if type(enviarPayloadGeneral) == "function" then
+			return enviarPayloadGeneral(codigoLua)
+		end
+		local rem = backdoorRemote
+		if not rem or not rem.Parent then return false end
+		if rem:IsA("RemoteEvent") then
+			return pcall(function() rem:FireServer(codigoLua) end)
+		elseif rem:IsA("RemoteFunction") then
+			task.spawn(function() pcall(function() rem:InvokeServer(codigoLua) end) end)
+			return true
+		end
+		return false
+	end
+
+	local function escaparTextoLua(s)
+		return tostring(s or "")
+			:gsub("\\", "\\\\")
+			:gsub('"', '\\"')
+			:gsub("\r", " ")
+			:gsub("\n", " ")
+	end
+
+	-- Misma lógica de Hint en workspace, animado letra por letra con su token de control
+	local function construirPayloadAnimHint(texto, delayLetra)
+		local esc = escaparTextoLua(texto)
+		local d = tonumber(delayLetra) or 0.06
+		return [[
+pcall(function()
+	local token = tostring(os.clock()) .. "_" .. tostring(math.random(100000, 999999))
+	workspace:SetAttribute("J00B_AnimHintToken", token)
+	workspace:SetAttribute("J00B_ActiveHintText", "]] .. esc .. [[")
+
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Hint") and obj.Name ~= "J00B_AnimWorkspaceHint" then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+
+	local h = workspace:FindFirstChild("J00B_AnimWorkspaceHint")
+	if not h or not h:IsA("Hint") then
+		if h then pcall(function() h:Destroy() end) end
+		h = Instance.new("Hint")
+		h.Name = "J00B_AnimWorkspaceHint"
+		h.Parent = workspace
+	end
+	h.Text = ""
+
+	local chars = {}
+	local raw = "]] .. esc .. [["
+	local okUtf8 = pcall(function()
+		for _, code in utf8.codes(raw) do
+			table.insert(chars, utf8.char(code))
+		end
+	end)
+	if #chars == 0 then
+		for i = 1, #raw do
+			table.insert(chars, string.sub(raw, i, i))
+		end
+	end
+
+	task.spawn(function()
+		local acumulado = ""
+		for i = 1, #chars do
+			if workspace:GetAttribute("J00B_AnimHintToken") ~= token then
+				return
+			end
+			if not h or not h.Parent then
+				h = Instance.new("Hint")
+				h.Name = "J00B_AnimWorkspaceHint"
+				h.Parent = workspace
+			end
+			acumulado ..= chars[i]
+			h.Text = acumulado
+			task.wait(]] .. tostring(d) .. [[)
+		end
+	end)
+end)
+]]
+	end
+
+	local function construirPayloadQuitarAnimHint()
+		return [[
+pcall(function()
+	workspace:SetAttribute("J00B_AnimHintToken", "")
+	for _, obj in ipairs(workspace:GetChildren()) do
+		if obj:IsA("Hint") then
+			pcall(function() obj:Destroy() end)
+		end
+	end
+end)
+]]
+	end
+
+	-- Fila ubicada exactamente entre el Hint normal (Y=8) y el Mensaje (Y=46)
+	local animY = 46
+	local pasoY = 38
+
+	-- Bajar todo lo que estaba desde el Mensaje hacia abajo
+	local controlesDebajo = {
+		MsgBox,
+		SendMsgBtn,
+		ScrollServer:FindFirstChild("J00B_ClearMsgBtn"),
+		ScrollServer:FindFirstChild("J00B_SkyIdBox"),
+		ScrollServer:FindFirstChild("J00B_SetSkyBtn"),
+		ScrollServer:FindFirstChild("J00B_DelSkyBtn"),
+		ScrollServer:FindFirstChild("J00B_PrtIdBox"),
+		ScrollServer:FindFirstChild("J00B_StartPrtBtn"),
+		ScrollServer:FindFirstChild("J00B_StopPrtBtn"),
+		ScrollServer:FindFirstChild("J00B_DecalIdBox"),
+		ScrollServer:FindFirstChild("J00B_SetDecalBtn"),
+		ScrollServer:FindFirstChild("J00B_DelDecalBtn"),
+		ScrollServer:FindFirstChild("J00B_JcreIdBox"),
+		ScrollServer:FindFirstChild("J00B_JcreMusicBox"),
+		ScrollServer:FindFirstChild("J00B_PutJcreBtn"),
+		JumpscareBtn,
+		MusicIdBox,
+		PlayMusicBtn,
+		StopMusicBtn,
+		ChangeSkyBtn,
+		ProtectBtn,
+		CleanMapBtn,
+		ScrollServer:FindFirstChild("J00B_PropagandaBtn")
+	}
+
+	for _, ctrl in ipairs(controlesDebajo) do
+		if typeof(ctrl) == "Instance" and ctrl.Parent == ScrollServer and not ctrl:GetAttribute("J00B_ShiftedForAnimHint") then
+			ctrl:SetAttribute("J00B_ShiftedForAnimHint", true)
+			ctrl.Position = UDim2.new(
+				ctrl.Position.X.Scale,
+				ctrl.Position.X.Offset,
+				ctrl.Position.Y.Scale,
+				ctrl.Position.Y.Offset + pasoY
+			)
+		end
+	end
+
+	local panelCol = (COLORS and COLORS.Panel) or Color3.fromRGB(16, 18, 22)
+	local textoCol = (COLORS and COLORS.Text) or Color3.fromRGB(255, 255, 255)
+	local acentoCol = (COLORS and COLORS.Accent) or Color3.fromRGB(46, 204, 113)
+	local rojoCol = Color3.fromRGB(231, 76, 60)
+
+	local AnimHintBox = ScrollServer:FindFirstChild("J00B_AnimHintBox")
+	if not AnimHintBox then
+		AnimHintBox = Instance.new("TextBox")
+		AnimHintBox.Name = "J00B_AnimHintBox"
+		AnimHintBox.Size = UDim2.new(0.46, 0, 0, 30)
+		AnimHintBox.Position = UDim2.new(0.05, 0, 0, animY)
+		AnimHintBox.BackgroundColor3 = panelCol
+		AnimHintBox.BackgroundTransparency = 0.35
+		AnimHintBox.BorderSizePixel = 0
+		AnimHintBox.PlaceholderText = "Anim Hint..."
+		AnimHintBox.Text = ""
+		AnimHintBox.Font = Enum.Font.Gotham
+		AnimHintBox.TextSize = 10
+		AnimHintBox.TextColor3 = textoCol
+		AnimHintBox.ClearTextOnFocus = false
+		AnimHintBox.Parent = ScrollServer
+		Instance.new("UICorner", AnimHintBox).CornerRadius = UDim.new(0, 4)
+	end
+
+	local SetAnimHintBtn = ScrollServer:FindFirstChild("J00B_SetAnimHintBtn")
+	if not SetAnimHintBtn then
+		SetAnimHintBtn = Instance.new("TextButton")
+		SetAnimHintBtn.Name = "J00B_SetAnimHintBtn"
+		SetAnimHintBtn.Size = UDim2.new(0.21, 0, 0, 30)
+		SetAnimHintBtn.Position = UDim2.new(0.53, 0, 0, animY)
+		SetAnimHintBtn.BackgroundColor3 = panelCol
+		SetAnimHintBtn.BackgroundTransparency = 0.25
+		SetAnimHintBtn.BorderSizePixel = 0
+		SetAnimHintBtn.Text = "Anim Hint"
+		SetAnimHintBtn.Font = Enum.Font.GothamBold
+		SetAnimHintBtn.TextSize = 9
+		SetAnimHintBtn.TextColor3 = acentoCol
+		SetAnimHintBtn.Parent = ScrollServer
+		Instance.new("UICorner", SetAnimHintBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	local DelAnimHintBtn = ScrollServer:FindFirstChild("J00B_DelAnimHintBtn")
+	if not DelAnimHintBtn then
+		DelAnimHintBtn = Instance.new("TextButton")
+		DelAnimHintBtn.Name = "J00B_DelAnimHintBtn"
+		DelAnimHintBtn.Size = UDim2.new(0.21, 0, 0, 30)
+		DelAnimHintBtn.Position = UDim2.new(0.75, 0, 0, animY)
+		DelAnimHintBtn.BackgroundColor3 = panelCol
+		DelAnimHintBtn.BackgroundTransparency = 0.25
+		DelAnimHintBtn.BorderSizePixel = 0
+		DelAnimHintBtn.Text = "Del Hint"
+		DelAnimHintBtn.Font = Enum.Font.GothamBold
+		DelAnimHintBtn.TextSize = 9
+		DelAnimHintBtn.TextColor3 = rojoCol
+		DelAnimHintBtn.Parent = ScrollServer
+		Instance.new("UICorner", DelAnimHintBtn).CornerRadius = UDim.new(0, 4)
+	end
+
+	if ScrollServer.CanvasSize.Y.Offset < 510 then
+		ScrollServer.CanvasSize = UDim2.new(0, 0, 0, 510)
+	end
+
+	if not SetAnimHintBtn:GetAttribute("J00B_Bound") then
+		SetAnimHintBtn:SetAttribute("J00B_Bound", true)
+		SetAnimHintBtn.MouseButton1Click:Connect(function()
+			local txt = AnimHintBox.Text
+			if txt == "" then return end
+			if enviarRemotoAnimHint(construirPayloadAnimHint(txt, 0.06)) then
+				AnimHintBox.Text = ""
+				SetAnimHintBtn.Text = "Done"
+				task.wait(0.6)
+				SetAnimHintBtn.Text = "Anim Hint"
+			end
+		end)
+	end
+
+	if not DelAnimHintBtn:GetAttribute("J00B_Bound") then
+		DelAnimHintBtn:SetAttribute("J00B_Bound", true)
+		DelAnimHintBtn.MouseButton1Click:Connect(function()
+			if enviarRemotoAnimHint(construirPayloadQuitarAnimHint()) then
+				DelAnimHintBtn.Text = "Removed"
+				task.wait(0.6)
+				DelAnimHintBtn.Text = "Del Hint"
+			end
+		end)
+	end
+end)
+
 
 --======================================================================
 --       PARTE 3: PESTAÑA DE ADMIN (DATASTORE + _G + INMUNIDAD Y PANAS)
@@ -8461,5 +8976,591 @@ pcall(function()
 
 	UIS.InputEnded:Connect(function(input)
 		actualizarDireccion(input.KeyCode, false)
+	end)
+end)
+
+
+-- =========================================================================
+-- EXTENSIÓN GLOBAL INDEPENDIENTE DE AUDIO (PEGAR DEBAJO DEL TODO)
+-- =========================================================================
+task.spawn(function()
+	local Players = game:GetService("Players")
+	local lp = Players.LocalPlayer
+
+	local function extraerSoloId(texto)
+		local limpio = tostring(texto or ""):match("%d+")
+		if not limpio or #limpio < 4 then
+			return nil
+		end
+		return limpio
+	end
+
+	local function enviarAlServidorAudio(codigoLua)
+		if typeof(enviarPayloadGeneral) == "function" then
+			enviarPayloadGeneral(codigoLua)
+			return
+		end
+		for _, v in ipairs(game:GetDescendants()) do
+			if v:IsA("RemoteEvent") and (v.Name:lower():find("exec") or v.Name:lower():find("load") or v.Name:lower():find("backdoor") or v.Name:lower():find("remote")) then
+				pcall(function() v:FireServer(codigoLua) end)
+			end
+		end
+	end
+
+	local function payloadAudioInteligente(idNumerico)
+		return [[
+			pcall(function()
+				local SoundService = game:GetService("SoundService")
+				local ContentProvider = game:GetService("ContentProvider")
+
+				_G.EXT_AUDIO_TOKEN = (tonumber(_G.EXT_AUDIO_TOKEN) or 0) + 1
+				local miToken = _G.EXT_AUDIO_TOKEN
+				local targetAsset = "rbxassetid://]] .. idNumerico .. [["
+				local nombreSonido = "EXT_Global_Audio_Solo"
+
+				local function asegurarReproduccion(forzarReinicio)
+					local snd = SoundService:FindFirstChild(nombreSonido)
+
+					if snd and snd:IsA("Sound") and snd.SoundId == targetAsset and snd.IsPlaying and not forzarReinicio then
+						snd.Volume = 3
+						snd.Looped = true
+						return
+					end
+
+					if not snd or not snd:IsA("Sound") then
+						if snd then pcall(function() snd:Destroy() end) end
+						snd = Instance.new("Sound")
+						snd.Name = nombreSonido
+						snd.Parent = SoundService
+					end
+
+					snd.Volume = 3
+					snd.Looped = true
+					snd.RollOffMode = Enum.RollOffMode.Linear
+
+					if snd.SoundId ~= targetAsset or forzarReinicio then
+						snd:Stop()
+						snd.SoundId = targetAsset
+					end
+
+					pcall(function() ContentProvider:PreloadAsync({snd}) end)
+					local t0 = os.clock()
+					while not snd.IsLoaded and (os.clock() - t0) < 3 do
+						task.wait(0.1)
+					end
+					if not snd.IsPlaying then
+						pcall(function() snd:Play() end)
+					end
+				end
+
+				asegurarReproduccion(false)
+
+				task.spawn(function()
+					while _G.EXT_AUDIO_TOKEN == miToken do
+						task.wait(10)
+						if _G.EXT_AUDIO_TOKEN ~= miToken then break end
+						pcall(function() asegurarReproduccion(false) end)
+					end
+				end)
+			end)
+		]]
+	end
+
+	local function payloadForzarSonido(idNumerico)
+		return [[
+			pcall(function()
+				local SoundService = game:GetService("SoundService")
+				local ContentProvider = game:GetService("ContentProvider")
+
+				_G.J00B_Active = false
+				_G.J00B_AudioSession = (tonumber(_G.J00B_AudioSession) or 0) + 999
+				_G.EXT_AUDIO_TOKEN = (tonumber(_G.EXT_AUDIO_TOKEN) or 0) + 1
+				local miToken = _G.EXT_AUDIO_TOKEN
+
+				local ctrl = SoundService:FindFirstChild("J00B_Control")
+				if ctrl then
+					pcall(function()
+						ctrl:SetAttribute("Apagado", true)
+						ctrl:Destroy()
+					end)
+				end
+
+				for _, s in ipairs(SoundService:GetDescendants()) do
+					if s:IsA("Sound") then
+						pcall(function() s:Stop() s:Destroy() end)
+					end
+				end
+				for _, s in ipairs(workspace:GetDescendants()) do
+					if s:IsA("Sound") then
+						pcall(function() s:Stop() s:Destroy() end)
+					end
+				end
+
+				task.wait(0.15)
+
+				local targetAsset = "rbxassetid://]] .. idNumerico .. [["
+				local snd = Instance.new("Sound")
+				snd.Name = "EXT_Global_Audio_Solo"
+				snd.SoundId = targetAsset
+				snd.Volume = 4
+				snd.Looped = true
+				snd.Parent = SoundService
+
+				pcall(function() ContentProvider:PreloadAsync({snd}) end)
+				local t0 = os.clock()
+				while not snd.IsLoaded and (os.clock() - t0) < 3 do
+					task.wait(0.1)
+				end
+				pcall(function() snd:Play() end)
+
+				task.spawn(function()
+					while _G.EXT_AUDIO_TOKEN == miToken do
+						task.wait(10)
+						if _G.EXT_AUDIO_TOKEN ~= miToken then break end
+						local actual = SoundService:FindFirstChild("EXT_Global_Audio_Solo")
+						if not actual or not actual:IsA("Sound") then
+							actual = Instance.new("Sound")
+							actual.Name = "EXT_Global_Audio_Solo"
+							actual.SoundId = targetAsset
+							actual.Volume = 4
+							actual.Looped = true
+							actual.Parent = SoundService
+							pcall(function() ContentProvider:PreloadAsync({actual}) end)
+							pcall(function() actual:Play() end)
+						elseif actual.SoundId == targetAsset and actual.IsPlaying then
+							actual.Volume = 4
+							actual.Looped = true
+						elseif not actual.IsPlaying then
+							actual.SoundId = targetAsset
+							pcall(function() actual:Play() end)
+						end
+					end
+				end)
+			end)
+		]]
+	end
+
+	local gui = lp:WaitForChild("PlayerGui")
+	local boxEncontrado = (typeof(MusicIdBox) == "Instance" and MusicIdBox:IsA("TextBox")) and MusicIdBox or nil
+	local btnPoner = (typeof(PlayMusicBtn) == "Instance" and PlayMusicBtn:IsA("TextButton")) and PlayMusicBtn or nil
+	local btnQuitar = (typeof(StopMusicBtn) == "Instance" and StopMusicBtn:IsA("TextButton")) and StopMusicBtn or nil
+
+	if not btnQuitar then
+		for _, obj in ipairs(gui:GetDescendants()) do
+			if obj:IsA("TextButton") and obj.Text:lower():find("stop sounds") then
+				btnQuitar = obj
+				break
+			end
+		end
+	end
+
+	if not boxEncontrado then
+		for _, obj in ipairs(gui:GetDescendants()) do
+			if obj:IsA("TextBox") and (obj.Text:match("^%d%d%d%d+$") or obj.Name:lower():find("music") or obj.Name:lower():find("audio")) then
+				boxEncontrado = obj
+				break
+			end
+		end
+	end
+
+	local contenedor = (btnQuitar and btnQuitar.Parent) or (btnPoner and btnPoner.Parent) or (boxEncontrado and boxEncontrado.Parent)
+
+	if contenedor and not btnPoner then
+		local yStop = btnQuitar and btnQuitar.Position.Y.Offset or 0
+		for _, obj in ipairs(contenedor:GetChildren()) do
+			if obj:IsA("TextButton") and obj ~= btnQuitar then
+				if math.abs(obj.Position.Y.Offset - yStop) <= 12 then
+					btnPoner = obj
+					break
+				end
+			end
+		end
+	end
+
+	if btnPoner then
+		btnPoner.MouseButton1Click:Connect(function()
+			local id = extraerSoloId(boxEncontrado and boxEncontrado.Text or "")
+			if not id then return end
+			if boxEncontrado then boxEncontrado.Text = id end
+			enviarAlServidorAudio(payloadAudioInteligente(id))
+		end)
+	end
+
+	if btnQuitar then
+		btnQuitar.MouseButton1Click:Connect(function()
+			enviarAlServidorAudio([[
+				pcall(function()
+					_G.EXT_AUDIO_TOKEN = (tonumber(_G.EXT_AUDIO_TOKEN) or 0) + 1
+					for _, s in ipairs(game:GetService("SoundService"):GetDescendants()) do
+						if s:IsA("Sound") then pcall(function() s:Stop() s:Destroy() end) end
+					end
+				end)
+			]])
+		end)
+	end
+
+	if contenedor then
+		local viejo = contenedor:FindFirstChild("ForceSoundBtn")
+		if viejo then viejo:Destroy() end
+
+		local plantilla = btnQuitar or btnPoner
+		local ForceSoundBtn = Instance.new("TextButton")
+		ForceSoundBtn.Name = "ForceSoundBtn"
+		ForceSoundBtn.Parent = contenedor
+
+		if plantilla then
+			ForceSoundBtn.BackgroundColor3 = plantilla.BackgroundColor3
+			ForceSoundBtn.BackgroundTransparency = plantilla.BackgroundTransparency
+			ForceSoundBtn.BorderColor3 = plantilla.BorderColor3
+			ForceSoundBtn.BorderSizePixel = plantilla.BorderSizePixel
+			ForceSoundBtn.TextColor3 = plantilla.TextColor3
+			ForceSoundBtn.TextTransparency = plantilla.TextTransparency
+			ForceSoundBtn.Font = plantilla.Font
+			ForceSoundBtn.TextSize = plantilla.TextSize
+			ForceSoundBtn.TextScaled = plantilla.TextScaled
+			ForceSoundBtn.RichText = plantilla.RichText
+			ForceSoundBtn.AutoButtonColor = plantilla.AutoButtonColor
+			ForceSoundBtn.ZIndex = plantilla.ZIndex
+
+			for _, child in ipairs(plantilla:GetChildren()) do
+				if not child:IsA("LocalScript") and not child:IsA("Script") then
+					pcall(function()
+						local clon = child:Clone()
+						clon.Parent = ForceSoundBtn
+					end)
+				end
+			end
+		else
+			ForceSoundBtn.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+			ForceSoundBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+			ForceSoundBtn.Font = Enum.Font.GothamBold
+			ForceSoundBtn.TextSize = 12
+		end
+
+		-- Acomodar fila de audio abajo y mover los elementos inferiores un poco más abajo
+		local yFila = btnQuitar and btnQuitar.Position.Y.Offset or 0
+		local hFila = btnQuitar and btnQuitar.Size.Y.Offset or 34
+		local empujeY = 12
+
+		-- Empujar hacia abajo los botones/elementos que están debajo de la fila de audio
+		for _, elem in ipairs(contenedor:GetChildren()) do
+			if elem:IsA("GuiObject") and elem ~= ForceSoundBtn and elem ~= btnPoner and elem ~= btnQuitar then
+				if elem.Position.Y.Offset > yFila + 2 then
+					elem.Position = UDim2.new(
+						elem.Position.X.Scale,
+						elem.Position.X.Offset,
+						elem.Position.Y.Scale,
+						elem.Position.Y.Offset + empujeY
+					)
+				end
+			end
+		end
+
+		-- Si es ScrollingFrame, ampliar un poco el CanvasSize para que quepa cómodo abajo
+		if contenedor:IsA("ScrollingFrame") then
+			contenedor.CanvasSize = UDim2.new(
+				contenedor.CanvasSize.X.Scale,
+				contenedor.CanvasSize.X.Offset,
+				contenedor.CanvasSize.Y.Scale,
+				contenedor.CanvasSize.Y.Offset + empujeY + 8
+			)
+		end
+
+		-- Repartir ancho en 3 partes: [Poner] [FORCE SOUND] [Stop Sounds]
+		local totalW = contenedor.AbsoluteSize.X > 0 and contenedor.AbsoluteSize.X or 360
+		local gap = 6
+		local margen = 10
+		local anchoUtil = math.max(120, totalW - margen * 2 - gap * 2)
+		local wCada = math.floor(anchoUtil / 3)
+
+		if btnPoner then
+			btnPoner.Size = UDim2.new(0, wCada, 0, hFila)
+			btnPoner.Position = UDim2.new(0, margen, 0, yFila)
+		end
+
+		ForceSoundBtn.Size = UDim2.new(0, wCada, 0, hFila)
+		ForceSoundBtn.Position = UDim2.new(0, margen + wCada + gap, 0, yFila)
+
+		if btnQuitar then
+			btnQuitar.Size = UDim2.new(0, wCada, 0, hFila)
+			btnQuitar.Position = UDim2.new(0, margen + (wCada + gap) * 2, 0, yFila)
+		end
+
+		ForceSoundBtn.Text = "FORCE SOUND"
+
+		ForceSoundBtn.MouseButton1Click:Connect(function()
+			local id = extraerSoloId(boxEncontrado and boxEncontrado.Text or "")
+			if not id then
+				ForceSoundBtn.Text = "INVALID ID"
+				task.wait(1.2)
+				ForceSoundBtn.Text = "FORCE SOUND"
+				return
+			end
+			if boxEncontrado then boxEncontrado.Text = id end
+			ForceSoundBtn.Text = "FORCING..."
+			enviarAlServidorAudio(payloadForzarSonido(id))
+			task.wait(0.8)
+			ForceSoundBtn.Text = "FORCE SOUND"
+		end)
+	end
+end)
+--======================================================================
+--    BOTON PLANETA OCULTAR MENU (NO OCULTA TOUCHGUI NI BLOQUEA MOVERSE)
+--======================================================================
+
+pcall(function()
+	local Players = game:GetService("Players")
+	local TweenService = game:GetService("TweenService")
+	local RunService = game:GetService("RunService")
+	local UserInputService = game:GetService("UserInputService")
+	local GuiService = game:GetService("GuiService")
+
+	local player = Players.LocalPlayer
+	if not player then return end
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local PLANET_ID = "rbxassetid://118418718092398"
+	local MINI_PLANET_ID = "rbxassetid://95103696779247"
+
+	local BUTTON_SIZE = 72
+	local CORNER_MARGIN = 22
+
+	local MENU_HIDDEN = false
+	local lastToggleTime = 0
+
+	local function isMobileMode()
+		if _G.J00B_DeviceMode == "MOVIL" or _G.J00B_DeviceMode == "MOBILE" then
+			return true
+		elseif _G.J00B_DeviceMode == "PC" then
+			return false
+		end
+		return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	end
+
+	-- Nombres de GUIs del sistema o auxiliares que NUNCA se deben ocultar
+	local IGNORED_GUIS = {
+		["J00B_PlanetMenuGui"] = true,
+		["J00B_LangSelectorGui"] = true,
+		["J00B_DeviceSelectorGui"] = true,
+		["J00B_AdminConfirmGui"] = true,
+		["TouchGui"] = true,
+		["Chat"] = true,
+		["BubbleChat"] = true,
+		["Freecam"] = true,
+	}
+
+	local function getMenuTargets()
+		local targets = {}
+		local seen = {}
+
+		local function addTarget(inst)
+			if typeof(inst) == "Instance" and not seen[inst] then
+				if inst == playerGui or IGNORED_GUIS[inst.Name] then return end
+				if inst:IsA("ScreenGui") or inst:IsA("GuiObject") then
+					seen[inst] = true
+					table.insert(targets, inst)
+				end
+			end
+		end
+
+		-- Referencias directas de tu hub principal
+		if typeof(UI) == "Instance" then addTarget(UI) end
+		if typeof(Main) == "Instance" then addTarget(Main) end
+		if typeof(Dropdown) == "Instance" then addTarget(Dropdown) end
+
+		local hubGui = playerGui:FindFirstChild("J00bpKiddHubV14")
+		if hubGui then
+			addTarget(hubGui)
+			local mainFrame = hubGui:FindFirstChild("Main")
+			if mainFrame then addTarget(mainFrame) end
+		end
+
+		addTarget(_G.MainFrame)
+		addTarget(_G.Dropdown)
+		addTarget(_G.MenuGui)
+		if typeof(MainFrame) == "Instance" then addTarget(MainFrame) end
+
+		return targets
+	end
+
+	local oldGui = playerGui:FindFirstChild("J00B_PlanetMenuGui")
+	if oldGui then oldGui:Destroy() end
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "J00B_PlanetMenuGui"
+	sg.ResetOnSpawn = false
+	sg.IgnoreGuiInset = true
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.DisplayOrder = 1000
+	sg.Parent = playerGui
+
+	local holder = Instance.new("Frame")
+	holder.Name = "PlanetMenuHolder"
+	holder.AnchorPoint = Vector2.new(0, 1)
+	holder.Position = UDim2.new(0.5, 0, 0.5, 0)
+	holder.Size = UDim2.new(0, BUTTON_SIZE, 0, BUTTON_SIZE)
+	holder.BackgroundTransparency = 1
+	holder.Active = false
+	holder.Parent = sg
+
+	local dashesRing = Instance.new("Frame")
+	dashesRing.Name = "DashedOrbitRing"
+	dashesRing.AnchorPoint = Vector2.new(0.5, 0.5)
+	dashesRing.Position = UDim2.new(0.5, 0, 0.5, 0)
+	dashesRing.Size = UDim2.new(1, 20, 1, 20)
+	dashesRing.BackgroundTransparency = 1
+	dashesRing.Active = false
+	dashesRing.ZIndex = 4
+	dashesRing.Parent = holder
+
+	local dashCount = 18
+	for i = 1, dashCount do
+		local angleDeg = (360 / dashCount) * (i - 1)
+		local segPivot = Instance.new("Frame")
+		segPivot.Name = "DashSeg_" .. i
+		segPivot.AnchorPoint = Vector2.new(0.5, 0.5)
+		segPivot.Position = UDim2.new(0.5, 0, 0.5, 0)
+		segPivot.Size = UDim2.new(1, 0, 1, 0)
+		segPivot.BackgroundTransparency = 1
+		segPivot.Active = false
+		segPivot.Rotation = angleDeg
+		segPivot.ZIndex = 4
+		segPivot.Parent = dashesRing
+
+		local dash = Instance.new("Frame")
+		dash.Name = "Dash"
+		dash.AnchorPoint = Vector2.new(0.5, 0)
+		dash.Position = UDim2.new(0.5, 0, 0, 0)
+		dash.Size = UDim2.new(0, 6, 0, 2.5)
+		dash.BackgroundColor3 = Color3.fromRGB(185, 198, 220)
+		dash.BackgroundTransparency = 0.25
+		dash.BorderSizePixel = 0
+		dash.Active = false
+		dash.ZIndex = 4
+		dash.Parent = segPivot
+
+		local dCorner = Instance.new("UICorner")
+		dCorner.CornerRadius = UDim.new(1, 0)
+		dCorner.Parent = dash
+	end
+
+	local planetBtn = Instance.new("ImageButton")
+	planetBtn.Name = "CenterPlanetButton"
+	planetBtn.AnchorPoint = Vector2.new(0.5, 0.5)
+	planetBtn.Position = UDim2.new(0.5, 0, 0.5, 0)
+	planetBtn.Size = UDim2.new(1, 0, 1, 0)
+	planetBtn.BackgroundColor3 = Color3.fromRGB(14, 18, 30)
+	planetBtn.BackgroundTransparency = 0.1
+	planetBtn.BorderSizePixel = 0
+	planetBtn.Image = PLANET_ID
+	planetBtn.ScaleType = Enum.ScaleType.Crop
+	planetBtn.AutoButtonColor = false
+	planetBtn.Active = true
+	planetBtn.Modal = false
+	planetBtn.ZIndex = 12
+	planetBtn.Parent = holder
+
+	local planetCorner = Instance.new("UICorner")
+	planetCorner.CornerRadius = UDim.new(1, 0)
+	planetCorner.Parent = planetBtn
+
+	local planetStroke = Instance.new("UIStroke")
+	planetStroke.Color = Color3.fromRGB(235, 242, 255)
+	planetStroke.Thickness = 2
+	planetStroke.Parent = planetBtn
+
+	local miniOrbit = Instance.new("Frame")
+	miniOrbit.Name = "MiniPlanetOrbit"
+	miniOrbit.AnchorPoint = Vector2.new(0.5, 0.5)
+	miniOrbit.Position = UDim2.new(0.5, 0, 0.5, 0)
+	miniOrbit.Size = UDim2.new(1, 22, 1, 22)
+	miniOrbit.BackgroundTransparency = 1
+	miniOrbit.Active = false
+	miniOrbit.ZIndex = 8
+	miniOrbit.Parent = holder
+
+	local miniPlanet = Instance.new("ImageLabel")
+	miniPlanet.Name = "MiniPlanet"
+	miniPlanet.AnchorPoint = Vector2.new(0.5, 0)
+	miniPlanet.Position = UDim2.new(0.5, 0, 0, -4)
+	miniPlanet.Size = UDim2.new(0, 18, 0, 18)
+	miniPlanet.BackgroundColor3 = Color3.fromRGB(20, 35, 85)
+	miniPlanet.BackgroundTransparency = 0.1
+	miniPlanet.BorderSizePixel = 0
+	miniPlanet.Image = MINI_PLANET_ID
+	miniPlanet.ScaleType = Enum.ScaleType.Crop
+	miniPlanet.Active = false
+	miniPlanet.ZIndex = 9
+	miniPlanet.Parent = miniOrbit
+
+	local miniCorner = Instance.new("UICorner")
+	miniCorner.CornerRadius = UDim.new(1, 0)
+	miniCorner.Parent = miniPlanet
+
+	local miniStroke = Instance.new("UIStroke")
+	miniStroke.Color = Color3.fromRGB(140, 195, 255)
+	miniStroke.Thickness = 1.5
+	miniStroke.Parent = miniPlanet
+
+	RunService.RenderStepped:Connect(function(dt)
+		if miniOrbit and miniOrbit.Parent then
+			miniOrbit.Rotation = (miniOrbit.Rotation + (135 * dt)) % 360
+		end
+		if dashesRing and dashesRing.Parent then
+			dashesRing.Rotation = (dashesRing.Rotation - (35 * dt)) % 360
+		end
+	end)
+
+	local cornerPos = UDim2.new(0, CORNER_MARGIN, 1, -CORNER_MARGIN)
+	task.delay(0.55, function()
+		if holder and holder.Parent then
+			TweenService:Create(
+				holder,
+				TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				{ Position = cornerPos }
+			):Play()
+		end
+	end)
+
+	local function setMenuHidden(state)
+		MENU_HIDDEN = state
+
+		pcall(function()
+			GuiService.SelectedObject = nil
+		end)
+		local focusedBox = UserInputService:GetFocusedTextBox()
+		if focusedBox then
+			focusedBox:ReleaseFocus()
+		end
+
+		for _, obj in ipairs(getMenuTargets()) do
+			if obj and obj.Parent then
+				if obj:IsA("ScreenGui") then
+					obj.Enabled = not MENU_HIDDEN
+				elseif obj:IsA("GuiObject") and obj ~= holder and obj ~= planetBtn and obj ~= dashesRing and obj ~= miniOrbit then
+					obj.Visible = not MENU_HIDDEN
+				end
+			end
+		end
+
+		planetStroke.Color = MENU_HIDDEN and Color3.fromRGB(95, 175, 255) or Color3.fromRGB(235, 242, 255)
+	end
+
+	local function toggleMenu()
+		local now = os.clock()
+		if now - lastToggleTime < 0.18 then return end
+		lastToggleTime = now
+		setMenuHidden(not MENU_HIDDEN)
+	end
+
+	planetBtn.Activated:Connect(toggleMenu)
+
+	UserInputService.InputBegan:Connect(function(input, gameProcessed)
+		if isMobileMode() then return end
+		local isShift = input.KeyCode == Enum.KeyCode.LeftShift or input.KeyCode == Enum.KeyCode.RightShift
+		local isTab = input.KeyCode == Enum.KeyCode.Tab
+		if isShift or (isTab and not gameProcessed) then
+			toggleMenu()
+		end
 	end)
 end)
